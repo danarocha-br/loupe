@@ -9,6 +9,7 @@ import ts from "typescript";
 import { isAppFile, isInside, leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
+  appBelow,
   babelConfig,
   bundledReact,
   declaredRange,
@@ -155,6 +156,8 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
   const pkgs = workspacePackages(root, workspace);
 
   const app = chooseApp(root, from, pkgs, choice.app);
+  // With no workspace only the root is looked at, so an app below it is said to be there rather than not found.
+  if ("refused" in app && workspace.kind === "none" && nextApps(pkgs).length === 0 && appBelow(root)) return { refused: NOT_AT_ROOT, root };
   if ("refused" in app) return { ...app, root };
   const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(root, app.chosen, pkgs, choice.designSystem);
   if ("refused" in designSystem) return { ...designSystem, root, app: app.chosen.dir };
@@ -171,6 +174,8 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
     },
   };
 }
+
+const NOT_AT_ROOT = "No workspace, and the app is not at the root. Without a workspace, Loupe installs only into an app at the top of the repository.";
 
 /** The files of a Setup that its touch points are drawn from. Without `app`, only the root's. */
 export type SetupFiles = {

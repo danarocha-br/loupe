@@ -1,4 +1,4 @@
-// `packages/loupe/loupe.ledger.json` (ADR 0001): the only record of an
+// `loupe.ledger.json` (ADR 0001), in the Product layer wherever that is (`layer-place.ts`): the only record of an
 // install, and the only module that reads, writes or judges it. It records what
 // `init` wrote, so a rerun, `remove` and `doctor` can tell Loupe's edits from
 // anybody else's, and the compatibility check's yes to untested items.
@@ -13,12 +13,12 @@ import path from "node:path";
 import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
-import { LEDGER_PATH } from "../names.js";
+import { LedgerError, type LayerPlace } from "../layer-place.js";
 import { sortedKeys } from "../sorted-keys.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { Found, TouchPoint, TouchPointId } from "./touch-points.js";
 
-export { LEDGER_PATH };
+export { LedgerError };
 export const LEDGER_FORMAT_VERSION = 1;
 
 export type TouchPointEntry = {
@@ -39,49 +39,42 @@ export type Accepted = Acceptance & { acceptedAt: string };
 export type Ledger = {
   formatVersion?: number;
   loupe?: { package: string; version: string };
-  productLayer?: { app: string; name: string; path: string };
+  /** `name`: the package's; a single app's folder has none. */
+  productLayer?: { app: string; name?: string; path: string };
   touchPoints?: TouchPointEntry[];
   files?: FileEntry[];
   untestedAccepted?: Accepted[];
   [field: string]: unknown;
 };
 
-/** A ledger a command can't go on with; `reason` is the Result's word for why (ADR 0014). */
-export class LedgerError extends Error {
-  constructor(
-    message: string,
-    readonly reason: "unusable-ledger" | "other-version" | "outside-repo" = "unusable-ledger",
-  ) {
-    super(message);
-  }
-}
-
 // ── Reading and writing ──────────────────────────────────────────────────────
 
-export function readLedger(root: string): Ledger {
-  const file = path.join(root, LEDGER_PATH);
+export function readLedger(root: string, place: LayerPlace): Ledger {
+  const file = path.join(root, place.ledger);
   if (!existsSync(file)) return {};
   let ledger: unknown;
   try {
     ledger = JSON.parse(readFileSync(file, "utf8"));
   } catch {
-    throw new LedgerError(`${LEDGER_PATH} isn't valid JSON. Fix or delete it, then rerun.`);
+    throw new LedgerError(`${place.ledger} isn't valid JSON. Fix or delete it, then rerun.`);
   }
   const accepted = (ledger as Ledger | null)?.untestedAccepted;
   if (typeof ledger !== "object" || ledger === null || Array.isArray(ledger) || (accepted !== undefined && !Array.isArray(accepted))) {
-    throw new LedgerError(`${LEDGER_PATH} isn't a Loupe ledger. Fix or delete it, then rerun.`);
+    throw new LedgerError(`${place.ledger} isn't a Loupe ledger. Fix or delete it, then rerun.`);
   }
   return ledger as Ledger;
 }
 
 /** The refusal for a ledger written by a newer Loupe, or undefined when this one can read it. */
-export function formatTooNew(ledger: Ledger, version: string): string | undefined {
+export function formatTooNew(ledger: Ledger, version: string, place: LayerPlace): string | undefined {
   if ((ledger.formatVersion ?? LEDGER_FORMAT_VERSION) <= LEDGER_FORMAT_VERSION) return undefined;
-  return `${LEDGER_PATH} has formatVersion ${ledger.formatVersion}; this Loupe (${version}) reads ${LEDGER_FORMAT_VERSION}. Upgrade Loupe.`;
+  return `${place.ledger} has formatVersion ${ledger.formatVersion}; this Loupe (${version}) reads ${LEDGER_FORMAT_VERSION}. Upgrade Loupe.`;
 }
 
 /** The words for a ledger no `loupe init` could have written. */
-export const NOT_INITS = `${LEDGER_PATH} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+export function notInits(place: LayerPlace): string {
+  return `${place.ledger} isn't one loupe init wrote. Fix or restore it with git, then rerun.`;
+}
 
 /**
  * How `app` leaves the repo: by how it's written, through a link, or not at all. `init`, `remove` and `doctor` read,
@@ -99,17 +92,17 @@ const ONLY_INSIDE = "Loupe only edits files inside it.";
  * The refusal for a ledger recording a path Loupe can't use: an app that leaves the repo, or a touch point that names
  * no file. Undefined when neither is so.
  */
-export function pathRefusal(root: string, ledger: Ledger): LedgerError | undefined {
+export function pathRefusal(root: string, ledger: Ledger, place: LayerPlace): LedgerError | undefined {
   const touchPoints: unknown = ledger.touchPoints;
   if (Array.isArray(touchPoints) && touchPoints.some((t: Partial<TouchPointEntry> | null) => typeof t?.file !== "string")) {
-    return new LedgerError(NOT_INITS);
+    return new LedgerError(notInits(place));
   }
   const app: unknown = ledger.productLayer?.app;
   if (app === undefined) return undefined;
   const leaves = appLeaves(root, app);
-  if (leaves === "path") return new LedgerError(NOT_INITS);
+  if (leaves === "path") return new LedgerError(notInits(place));
   if (!leaves) return undefined;
-  const text = `${LEDGER_PATH} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
+  const text = `${place.ledger} records the app at ${app}, which leads out of the repo through a link. ${ONLY_INSIDE} Put the app's folder back in the repo, then rerun.`;
   return new LedgerError(text, "outside-repo");
 }
 
@@ -148,8 +141,8 @@ export function serialiseLedger(ledger: Ledger): string {
 }
 
 /** Writes only when the bytes would change, so a rerun leaves the file and its mtime alone. */
-export function saveLedger(root: string, ledger: Ledger): boolean {
-  const file = path.join(root, LEDGER_PATH);
+export function saveLedger(root: string, place: LayerPlace, ledger: Ledger): boolean {
+  const file = path.join(root, place.ledger);
   const text = serialiseLedger(ledger);
   if (existsSync(file) && readFileSync(file, "utf8") === text) return false;
   mkdirSync(path.dirname(file), { recursive: true });
@@ -165,12 +158,12 @@ export function isAccepted(ledger: Ledger, { app, item, seen }: Acceptance): boo
  * Records the check's yes, replacing any older yes for the same app and item. The check owns only
  * `untestedAccepted`; every other field is kept as it is.
  */
-export function recordAccepted(root: string, entries: Acceptance[], now: Date): void {
-  const ledger = readLedger(root);
+export function recordAccepted(root: string, place: LayerPlace, entries: Acceptance[], now: Date): void {
+  const ledger = readLedger(root, place);
   // NUL can't appear in a path or an item key, so the pair can't collide.
   const replaced = new Set(entries.map((e) => `${e.app}\0${e.item}`));
   const kept = (ledger.untestedAccepted ?? []).filter((a) => !replaced.has(`${a.app}\0${a.item}`));
-  saveLedger(root, {
+  saveLedger(root, place, {
     formatVersion: LEDGER_FORMAT_VERSION,
     ...ledger,
     untestedAccepted: [...kept, ...entries.map((e) => ({ ...e, acceptedAt: now.toISOString() }))],

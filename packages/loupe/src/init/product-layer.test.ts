@@ -5,7 +5,8 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { adapterModule, plan } from "../generate/plan.js";
 import type { ModuleMeta } from "../meta/types.js";
-import { MISSING_LOUPE, productLayerFiles } from "./product-layer.js";
+import { IN_PACKAGE } from "../layer-place.js";
+import { appFolderFiles, MISSING_LOUPE, productLayerFiles } from "./product-layer.js";
 import { touchPoints } from "./touch-points/list.js";
 
 const files = productLayerFiles({
@@ -92,8 +93,8 @@ describe("the Product layer's package.json", () => {
   };
 
   it("covers what the app and next.js import from the layer", () => {
-    const context = { app: { dir: "apps/web", nextConfig: null, rootLayout: null }, formatterConfig: null, version: "0.1.1", workspaceProtocol: "*" };
-    const byHand = touchPoints(context).flatMap((t) => t.applyByHand).join("\n");
+    const context = { place: IN_PACKAGE, app: { dir: "apps/web", nextConfig: null, rootLayout: null }, formatterConfig: null, version: "0.1.1", workspaceProtocol: "*" };
+    const byHand = touchPoints(context).flatMap((t) => t.applyByHand(undefined)).join("\n");
     const imports = [...`${byHand}\n${files.get("next.js")}`.matchAll(/"(@repo\/loupe\/[^"]+)"/g)].map(([, s]) => s as string);
     expect(new Set(imports)).toEqual(new Set(["@repo/loupe/next", "@repo/loupe/mount", "@repo/loupe/mount-off"]));
     for (const specifier of imports) expect(files.has(exported(specifier)?.slice(2) ?? ""), specifier).toBe(true);
@@ -187,5 +188,103 @@ describe("the Product layer's next.js", () => {
     expect(stderr).toMatch(/Cannot find module/);
     expect(stderr).toContain(missing);
     expect(stderr).not.toContain(MISSING_LOUPE);
+  });
+});
+
+describe("a single app's folder", () => {
+  const folder = appFolderFiles();
+
+  /** The app at the root, with the folder in it and `config` as its Next config; `loupe` is what it finds of Loupe. */
+  function single(loupe: "installed" | "missing", config: string, text: string, type?: string): string {
+    const root = mkdtempSync(path.join(tmpdir(), "loupe-folder-"));
+    temps.push(root);
+    const write = (file: string, content: string) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), content);
+    };
+    write("package.json", JSON.stringify({ name: "shop", type }));
+    write(config, text);
+    for (const [file, content] of folder) write(`loupe/${file}`, content);
+    if (loupe === "installed") {
+      write("node_modules/@danarocha/loupe/package.json", JSON.stringify({ exports: { "./next": "./next.cjs", "./package.json": "./package.json" } }));
+      write(
+        "node_modules/@danarocha/loupe/next.cjs",
+        "exports.withLoupe = (config, options) => async () => ({ ...config, options, turbopack: { ...config.turbopack, rules: { loupe: true } } });",
+      );
+    }
+    return root;
+  }
+
+  /** The config file loaded as Next loads it, called at `phase`, then `code` run on what it gives, `got`. */
+  function load(root: string, config: string, phase: string, code: string) {
+    const body = `(async () => {
+      const loaded = await import(${JSON.stringify(`./${config}`)});
+      const got = await (loaded.default ?? loaded)(${JSON.stringify(phase)});
+      ${code}
+    })().catch((e) => { console.error(e); process.exit(1); });`;
+    const { NODE_PATH: _, ...env } = process.env;
+    const { status, stdout, stderr } = spawnSync(process.execPath, ["-e", body], { cwd: root, env, encoding: "utf8" });
+    return { stderr, value: status === 0 && stdout !== "" ? JSON.parse(stdout) : undefined };
+  }
+
+  const OWN = '{ a: 1, turbopack: { root: "/r", resolveAlias: { x: "y" } }, webpack: (c) => ({ ...c, own: true }) }';
+  const ESM = `import { withLoupe } from "./loupe/next.cjs";\nexport default withLoupe(${OWN});\n`;
+  const CJS = `const { withLoupe } = require("./loupe/next.cjs");\nmodule.exports = withLoupe(${OWN});\n`;
+  const FLAVOURS = [
+    ["next.config.mjs", undefined, ESM],
+    ["next.config.mjs", "module", ESM],
+    ["next.config.js", "module", ESM],
+    ["next.config.js", undefined, CJS],
+    ["next.config.js", "commonjs", CJS],
+  ] as const;
+
+  it("holds three files, none a package.json, which the app's own linter leaves alone", () => {
+    expect([...folder.keys()].sort()).toEqual(["mount-off.tsx", "next.cjs", "next.d.cts"]);
+    expect(folder.get("next.cjs")).toMatch(/^\/\* eslint-disable \*\/\n/);
+    expect([...folder.values()].join("")).not.toContain("@repo/loupe");
+  });
+
+  it("has the workspace package's next.js for a body, but for its two aliases", () => {
+    const body = (text: string | undefined) => (text ?? "").slice((text ?? "").indexOf("const path"));
+    const inFolder = body(folder.get("next.cjs"))
+      .replace("return withAdapters(await loupe.withLoupe(config, { adaptList: path.join(__dirname, \"adapt-list.json\") })(phase, context));", "return loupe.withLoupe(config, { adaptList: path.join(__dirname, \"adapt-list.json\") })(phase, context);")
+      .replace('"./loupe/mount-off.tsx"', '"@repo/loupe/mount-off"');
+    const [shared, own] = inFolder.split("\n/** The config, with the name the app's call sites");
+    expect(own).toContain("function withAdapters(app)");
+    expect(shared?.trimEnd()).toBe(body(files.get("next.js")).trimEnd());
+  });
+
+  it.each(FLAVOURS)("loads from %s with type %s, and sets up the folder's alias in both bundlers under next dev", (config, type, text) => {
+    const root = single("installed", config, text, type);
+    const { value, stderr } = load(
+      root,
+      config,
+      DEV,
+      `const object = got.webpack({ resolve: { alias: { z: "z" } } }, {});
+       const array = got.webpack({ resolve: { alias: [{ name: "z", alias: "z" }] } }, {});
+       console.log(JSON.stringify([got, object, array]));`,
+    );
+    expect(value, stderr).toBeDefined();
+    const [got, object, array] = value;
+    const dir = expect.stringMatching(/^\/.*\/loupe$/);
+    expect(got).toMatchObject({ a: 1, options: { adaptList: expect.stringMatching(/\/loupe\/adapt-list\.json$/) } });
+    // Turbopack takes a target in the app only as a path from the app's folder.
+    expect(got.turbopack).toEqual({ root: "/r", resolveAlias: { x: "y", "#loupe/*": "./loupe/*" }, rules: { loupe: true } });
+    expect(object).toEqual({ own: true, resolve: { alias: { z: "z", "#loupe": dir } } });
+    expect(array).toEqual({ own: true, resolve: { alias: [{ name: "#loupe", alias: dir }, { name: "z", alias: "z" }] } });
+  });
+
+  it.each(FLAVOURS)("starts next dev from %s with type %s with an empty mount when Loupe is missing", (config, type, text) => {
+    const { value, stderr } = load(single("missing", config, text, type), config, DEV, "console.log(JSON.stringify([got, got.webpack({ resolve: {} }, {})]));");
+    expect(stderr).toBe(`${MISSING_LOUPE}\n`);
+    expect(value[0].turbopack).toEqual({ root: "/r", resolveAlias: { x: "y", "@danarocha/loupe/mount": "./loupe/mount-off.tsx" } });
+    expect(value[1]).toEqual({ own: true, resolve: { alias: { "@danarocha/loupe/mount": expect.stringMatching(/^\/.*\/loupe\/mount-off\.tsx$/) } } });
+  });
+
+  it("gives the app's config as it is in every other phase", () => {
+    for (const phase of OTHERS) {
+      const { value, stderr } = load(single("installed", "next.config.mjs", ESM), "next.config.mjs", phase, "console.log(JSON.stringify(got));");
+      expect(value, stderr).toEqual({ a: 1, turbopack: { root: "/r", resolveAlias: { x: "y" } } });
+    }
   });
 });

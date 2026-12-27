@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { grade } from "./grade.js";
+import { IN_PACKAGE } from "../layer-place.js";
 import { installable, makeRepo } from "./repo.fixture.js";
 import { detectSetup } from "./setup.js";
 
@@ -13,7 +14,7 @@ describe("the components folder the check calls proven", () => {
   it("is the one a format 1 adapt-list.json reads", () => {
     const found = detectSetup(makeRepo({}, installable));
     if (!("setup" in found)) throw new Error(found.refused);
-    const item = grade({ setup: found.setup, nodeVersion: "22.22.2", mode: "full" }).items.find((i) => i.key === "designSystem");
+    const item = grade({ setup: found.setup, layer: { place: IN_PACKAGE, taken: false }, nodeVersion: "22.22.2", mode: "full" }).items.find((i) => i.key === "designSystem");
     expect(item).toMatchObject({
       grade: "untested",
       label: "Design system @repo/design-system (shadcn on Base UI, components in components)",

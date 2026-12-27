@@ -7,14 +7,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { readJson } from "../compat/repo.js";
-import { NEXT_ENTRY } from "../names.js";
 
 export type ConfigImport = { how: "an ES module" | "CommonJS"; resolves: boolean };
 
-/** `file`: the app's Next config, absolute, beside the app's package.json. */
-export function configImport(file: string): ConfigImport {
+/** `file`: the app's Next config, absolute, beside the app's package.json. `entry`: what it imports `withLoupe` from. */
+export function configImport(file: string, entry: string): ConfigImport {
   const module = loadedAsModule(file);
-  return { how: module ? "an ES module" : "CommonJS", resolves: resolvesFrom(path.dirname(file), module) };
+  return { how: module ? "an ES module" : "CommonJS", resolves: resolvesFrom(path.dirname(file), entry, module) };
 }
 
 /**
@@ -31,8 +30,8 @@ function loadedAsModule(file: string): boolean {
 }
 
 /** Asks Node itself, in a process of its own: its answers in this one are cached, and only for `require`. */
-function resolvesFrom(dir: string, module: boolean): boolean {
-  const name = JSON.stringify(NEXT_ENTRY);
+function resolvesFrom(dir: string, entry: string, module: boolean): boolean {
+  const name = JSON.stringify(entry);
   const code = `process.stdout.write(${module ? `import.meta.resolve(${name})` : `require.resolve(${name})`})`;
   // pnpm's own bins set NODE_PATH, which `require` would search and the app's config doesn't.
   const { NODE_PATH: _path, NODE_OPTIONS: _options, ...env } = process.env;

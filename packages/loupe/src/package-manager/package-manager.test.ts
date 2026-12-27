@@ -55,6 +55,8 @@ describe("pnpm, behind the Package manager", () => {
     expect(loupeCommand("locate", { app: "./apps/web/", layer }, pnpm)).toBe("pnpm -C apps/web exec loupe locate");
     expect(loupeCommand("generate", { app: "apps/my app", layer }, pnpm)).toBe("pnpm -C 'apps/my app' exec loupe generate");
     expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" }, pnpm)).toBe("pnpm -C apps/app exec loupe generate --out loupe");
+    // A single app's folder is where the command looks by itself (ADR 0017).
+    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer: "loupe" }, pnpm), app).toBe("pnpm exec loupe generate");
     expect(commandText(pnpm.install())).toBe("pnpm install");
   });
 });

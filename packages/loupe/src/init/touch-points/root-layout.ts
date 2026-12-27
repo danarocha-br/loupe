@@ -1,8 +1,8 @@
-// The app's root layout: <LoupeMount />, imported from the Product layer and
+// The app's root layout: <LoupeMount />, imported from the Product layer, or from Loupe itself in a single app, and
 // mounted in development as the last child of <body>.
 
 import ts from "typescript";
-import { PRODUCT_LAYER } from "../../names.js";
+import type { LayerPlace } from "../../layer-place.js";
 import {
   bindsName,
   canonical,
@@ -21,29 +21,28 @@ import {
 import type { TouchPoint } from "../touch-points.js";
 import { asideFromBom, type Candidates, cut, lines, revertToCandidate } from "./shared.js";
 
-const MOUNT_MODULE = `${PRODUCT_LAYER.name}/mount`;
-const MOUNT_IMPORT = `import { LoupeMount } from "${MOUNT_MODULE}";`;
 const MOUNT_BLOCK = `{process.env.NODE_ENV === "development" && <LoupeMount />}`;
 
 /** A `{…}` block that renders a LoupeMount. */
 const isMountBlock = (n: ts.Node) => ts.isJsxExpression(n) && containsMount(n);
 
 /** The touch point in `file`, the app's root layout. */
-export function rootLayout(file: string): TouchPoint {
+export function rootLayout(file: string, { mountModule }: LayerPlace): TouchPoint {
+  const mountImport = `import { LoupeMount } from "${mountModule}";`;
   const tp: TouchPoint = {
     id: "root-layout",
     role: "imports-layer",
     file,
-    applyByHand: [
+    applyByHand: () => [
       `In ${file}, import the mount:`,
-      `  ${MOUNT_IMPORT}`,
+      `  ${mountImport}`,
       "and add it as the last child of <body>, after every other block:",
       `  ${MOUNT_BLOCK}`,
     ],
     revertByHand: `remove the LoupeMount import and the {process.env.NODE_ENV === "development" && <LoupeMount />} block`,
     find(text) {
       const sf = parse(file, text);
-      const imp = findImport(sf, "LoupeMount", MOUNT_MODULE);
+      const imp = findImport(sf, "LoupeMount", mountModule);
       const block = findNode(sf, isMountBlock);
       if (!imp && !block) return undefined;
       const fn = defaultExportFunction(sf);
@@ -52,7 +51,7 @@ export function rootLayout(file: string): TouchPoint {
       const last = only && ts.isJsxElement(only) ? lastChild(only) : undefined;
       const exact =
         imp !== undefined &&
-        canonical(imp, sf) === canonicalImport(MOUNT_IMPORT) &&
+        canonical(imp, sf) === canonicalImport(mountImport) &&
         block !== undefined &&
         last === block &&
         canonical(block, sf) === canonicalMount();
@@ -81,19 +80,19 @@ export function rootLayout(file: string): TouchPoint {
       const sameLine = !text.slice(at, close).includes("\n");
       const insertion = `\n${childIndent}${MOUNT_BLOCK}${sameLine ? `\n${closeIndent}` : ""}`;
       const mounted = `${text.slice(0, at)}${insertion}${text.slice(at)}`;
-      const withImport = insertImport(mounted, parse(file, mounted), MOUNT_IMPORT, MOUNT_MODULE);
+      const withImport = insertImport(mounted, parse(file, mounted), mountImport, mountModule);
       return { text: withImport, summary: "mounted <LoupeMount /> as the last child of <body>" };
     },
     revert(text) {
-      return revertToCandidate(tp, text, candidates(file, text), "removed <LoupeMount /> and its import");
+      return revertToCandidate(tp, text, candidates(file, text, mountModule), "removed <LoupeMount /> and its import");
     },
   };
   return asideFromBom(tp);
 }
 
-function candidates(file: string, text: string): Candidates {
+function candidates(file: string, text: string, mountModule: string): Candidates {
   const sf = parse(file, text);
-  const imp = findImport(sf, "LoupeMount", MOUNT_MODULE);
+  const imp = findImport(sf, "LoupeMount", mountModule);
   const blocks = findAll(sf, isMountBlock);
   const block = blocks[0];
   if (!imp || blocks.length !== 1 || !block) return { manual: "the LoupeMount import or block isn't where loupe init put it" };

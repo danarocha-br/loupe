@@ -109,14 +109,14 @@ function importsName(decl: ts.ImportDeclaration, name: string): boolean {
 }
 
 /**
- * Where a new package import goes: before the first package import that sorts
+ * Where a new import goes. A package's: before the first package import that sorts
  * after it, so a sorted block stays sorted; else after the last import, else
- * after any directive. Side-effect and relative imports are skipped.
+ * after any directive. Side-effect and relative imports are skipped. A relative import goes after the last import.
  */
 export function insertImport(text: string, sf: ts.SourceFile, line: string, from: string): string {
   const imports = sf.statements.filter(ts.isImportDeclaration);
   const after = imports.find((s) => {
-    if (!s.importClause || !ts.isStringLiteral(s.moduleSpecifier)) return false;
+    if (from.startsWith(".") || !s.importClause || !ts.isStringLiteral(s.moduleSpecifier)) return false;
     const spec = s.moduleSpecifier.text;
     return !spec.startsWith(".") && spec > from;
   });

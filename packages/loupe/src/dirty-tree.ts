@@ -9,7 +9,6 @@
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { embeddedRepo, embeddedText, git } from "./git.js";
-import { LEDGER_PATH } from "./init/ledger.js";
 
 export const NOTHING_WRITTEN = "Nothing was written.";
 
@@ -22,8 +21,8 @@ export type GuardIo = { out: (line: string) => void; err: (line: string) => void
 
 /** What only `init` can tell the guard, and `remove` never passes; every field is optional. */
 export type Hints = {
-  /** `init` is upgrading: when a file the version bump rewrites is dirty, the refusal says to commit it. */
-  upgrade?: { from: string; to: string; bumped: readonly string[] };
+  /** `init` is upgrading: when a file the version bump rewrites is dirty, the refusal says to commit it. `ledger`: where the old version is recorded. */
+  upgrade?: { ledger: string; from: string; to: string; bumped: readonly string[] };
   /** Files with a manual step still to be recorded: when one is dirty, the refusal points at `--adopt`. */
   pending?: readonly string[];
 };
@@ -95,7 +94,7 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
       list(`These files have uncommitted changes, and loupe ${command} ${PER_COMMAND[command].action} them:`, blocking);
       const { upgrade } = hints;
       if (upgrade && blocking.some((f) => upgrade.bumped.includes(f))) {
-        io.err(`${LEDGER_PATH} records Loupe ${upgrade.from}, and ${upgrade.to} is installed: commit the version bump, then rerun loupe init.`);
+        io.err(`${upgrade.ledger} records Loupe ${upgrade.from}, and ${upgrade.to} is installed: commit the version bump, then rerun loupe init.`);
       } else {
         io.err("Commit or stash them, or rerun with --allow-dirty.");
       }

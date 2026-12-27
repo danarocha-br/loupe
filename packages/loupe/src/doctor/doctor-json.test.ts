@@ -4,8 +4,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { editLedger, installable, installedRepo, LEDGER, link, linkAppOut, makeRepo, recordTouchPointFile } from "../compat/repo.fixture.js";
-import { NOT_INITS } from "../init/ledger.js";
+import { editLedger, installable, installedRepo, LEDGER, link, linkAppOut, makeRepo, NOT_INITS, recordTouchPointFile } from "../compat/repo.fixture.js";
 import { failedJson, resultJson, type RunOptions } from "../json.fixture.js";
 import { PNPM_INSTALL } from "../result.fixture.js";
 import { version } from "../version.js";

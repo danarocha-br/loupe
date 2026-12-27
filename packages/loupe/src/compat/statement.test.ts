@@ -2,19 +2,20 @@
 // here in phrases, and every phrase comes with the repos grade() must put where it says.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { folderTaken, IN_PACKAGE, placeAt } from "../layer-place.js";
 import { grade } from "./grade.js";
 import {
   cvaRepo,
   type Files,
   installable,
   makeRepo,
-  noWorkspaceRepo,
   noDesignSystemRepo,
   ownComponentsRepo,
   radixRepo,
   rootAppRepo,
   rootDesignSystem,
   shadcnTemplateRepo,
+  singleApp,
 } from "./repo.fixture.js";
 import { detectSetup } from "./setup.js";
 import { type Grade, type Item, STATEMENT } from "./statement.js";
@@ -39,6 +40,8 @@ const npmWorkspace: Files = {
   "package-lock.json": "{}\n",
   "package.json": { name: "root", workspaces: ["apps/*", "packages/*"] },
 };
+/** A repo with no workspace, whose one app is at the top. */
+const single = (...of: Parameters<typeof singleApp>): Files => ({ ...singleApp(...of), ".git/HEAD": "" });
 const button = "export function Button() {}\n";
 const noButton: Files = { "packages/design-system/components/ui/button.tsx": null };
 /** An app whose design system comes from npm, not from the workspace. */
@@ -107,7 +110,13 @@ const ROWS: Row[] = [
     supported: [["a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`", {}]],
     untested: [
       ["the app at a pnpm workspace's root, its `package.json` the root's;", { base: rootAppRepo }],
-      [" an npm workspace whose `workspaces` cover `packages/*`", { files: npmWorkspace }],
+      [" an npm workspace whose `workspaces` cover `packages/*`;", { files: npmWorkspace }],
+      [
+        " a single app at the top of a repo with no workspace, under npm or pnpm",
+        { base: single("npm") },
+        { base: single("npm", true) },
+        { base: single("pnpm") },
+      ],
     ],
     unsupported: [
       [
@@ -121,11 +130,12 @@ const ROWS: Row[] = [
         { files: { "package.json": { name: "root", packageManager: "npm@11.6.0" } } },
       ],
       [
-        " yarn or bun workspaces;",
+        " yarn or bun;",
         { files: { ...npmWorkspace, "package-lock.json": null, "yarn.lock": "" } },
         { files: { ...npmWorkspace, "package-lock.json": null, "bun.lock": "" } },
+        { base: single("npm"), files: { "package-lock.json": null, "yarn.lock": "" } },
       ],
-      [" no workspace;", { base: noWorkspaceRepo }],
+      [" a single app that has something else named `loupe` at its root;", { base: single("npm"), files: { "loupe/page.tsx": "" } }],
       [
         " a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field)",
         { files: { ...npmWorkspace, "package-lock.json": null } },
@@ -183,16 +193,18 @@ const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...mor
   [" and Turbopack in development,", "supported", "bundler", {}],
   [" on Node 22 or Bun;", "supported", "runtime", {}, { ...dev("bun --bun next dev"), node: "24.1.0" }],
   [" a pnpm workspace", "supported", "workspace", {}],
-  [" (an npm one is not tested yet);", "untested", "workspace", { files: npmWorkspace }],
+  [" (an npm one is not tested yet)", "untested", "workspace", { files: npmWorkspace }],
+  [" or a single app with no workspace (not tested yet);", "untested", "workspace", { base: single("npm") }, { base: single("pnpm", true) }],
   [" TypeScript;", "supported", "typescript", {}],
   [" one design system kept as a workspace package with its source (shadcn on Base UI;", "supported", "designSystem", {}],
   [" an app's own components are not tested yet).", "untested", "designSystem", { base: ownComponentsRepo }],
 ];
 
 function gradeOf({ base = installable, files = {}, node = "22.22.2" }: Repo, key: Item["key"]): Grade | undefined {
-  const found = detectSetup(makeRepo(files, base));
+  const root = makeRepo(files, base);
+  const found = detectSetup(root);
   if (!("setup" in found)) throw new Error(found.refused);
-  return grade({ setup: found.setup, nodeVersion: node, mode: "full" }).items.find((i) => i.key === key)?.grade;
+  return grade({ setup: found.setup, layer: { place: placeAt(root), taken: folderTaken(root) }, nodeVersion: node, mode: "full" }).items.find((i) => i.key === key)?.grade;
 }
 
 const readme = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -226,7 +238,7 @@ describe("the README's support table", () => {
   it("has a row for every part the check grades", () => {
     const found = detectSetup(makeRepo({}, installable));
     if (!("setup" in found)) throw new Error(found.refused);
-    const graded = grade({ setup: found.setup, nodeVersion: "22.22.2", mode: "full" }).items.map((i) => i.key);
+    const graded = grade({ setup: found.setup, layer: { place: IN_PACKAGE, taken: false }, nodeVersion: "22.22.2", mode: "full" }).items.map((i) => i.key);
     expect(ROWS.map((r) => r.key).sort()).toEqual(graded.sort());
   });
 

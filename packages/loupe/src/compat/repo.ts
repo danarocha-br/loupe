@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { isAppFile } from "../adapt-list.js";
 import { parseJsonText, withoutBom } from "../bom.js";
-import { PRODUCT_LAYER } from "../names.js";
+import { APP_FOLDER_LEDGER_PATH } from "../names.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 
 export type PackageJson = {
@@ -59,6 +59,7 @@ export type DetectedPackageManager = {
  */
 const PACKAGE_MANAGER_SIGNS: readonly PackageManagerSign[] = [
   { file: "pnpm-lock.yaml", name: "pnpm" },
+  // Counted without a `packages` list too: whatever it holds, pnpm alone reads it.
   { file: "pnpm-workspace.yaml", name: "pnpm" },
   { file: "package-lock.json", name: "npm" },
   { file: "npm-shrinkwrap.json", name: "npm" },
@@ -89,7 +90,7 @@ export function isDir(path: string): boolean {
 /** The nearest directory up from `cwd` that declares a workspace, if there is one. */
 export function findWorkspace(cwd: string): string | undefined {
   for (let dir = cwd; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
+    if (listsPackages(dir)) return dir;
     if (readJson<PackageJson>(join(dir, "package.json"))?.workspaces) return dir;
     if (dirname(dir) === dir) return undefined;
   }
@@ -118,28 +119,38 @@ export function repoRootOrHere(from: string): string {
 /**
  * The one rule for a repo's root (ADR 0015), which the CLI and `withLoupe` both take: the nearest workspace file
  * above `from`, a `pnpm-workspace.yaml` before a `package.json` with `workspaces`, else the top of the git
- * repository. `undefined` when `from` is under none of them.
+ * repository. A `pnpm-workspace.yaml` that lists no packages is no workspace (ADR 0017), so it is passed over.
+ * With no git repository either, as in a container that copies a single app without its `.git`, the folder a single
+ * app's install is in, else the one with pnpm's settings. `undefined` when `from` is under none of them.
  */
 export function repoRootAbove(from: string): string | undefined {
   const start = resolve(from);
-  return nearestHolding(start, "pnpm-workspace.yaml") ?? findWorkspace(start) ?? nearestHolding(start, ".git");
+  const holding = (name: string) => nearest(start, (dir) => existsSync(join(dir, name)));
+  return nearest(start, listsPackages) ?? findWorkspace(start) ?? holding(".git") ?? holding(APP_FOLDER_LEDGER_PATH) ?? holding(PNPM_WORKSPACE);
 }
 
-/** The nearest directory up from `from` that holds `name`, if there is one. */
-function nearestHolding(from: string, name: string): string | undefined {
+/** The nearest directory up from `from` that passes `test`, if there is one. */
+function nearest(from: string, test: (dir: string) => boolean): string | undefined {
   for (let dir = from; ; dir = dirname(dir)) {
-    if (existsSync(join(dir, name))) return dir;
+    if (test(dir)) return dir;
     if (dirname(dir) === dir) return undefined;
   }
 }
 
+const PNPM_WORKSPACE = "pnpm-workspace.yaml";
+
+/** The text of the `pnpm-workspace.yaml` in `dir`; undefined when there is none. */
+function pnpmWorkspaceFile(dir: string): string | undefined {
+  const file = join(dir, PNPM_WORKSPACE);
+  return existsSync(file) ? withoutBom(readFileSync(file, "utf8")) : undefined;
+}
+
 /**
- * The repo root and the Product layer a command reads, from its `--root` and `--out`,
- * each read from the folder it runs in. `generate` and `locate` both take them.
+ * Whether `dir`'s `pnpm-workspace.yaml` makes it a workspace: it has a `packages` key, whatever that lists. pnpm 11
+ * writes the file into a single app too, with its own settings alone.
  */
-export function layerFromFlags(cwd: string, flags: { root?: string; out?: string }): { root: string; layer: string } {
-  const root = resolve(cwd, flags.root ?? findRepoRoot(cwd));
-  return { root, layer: resolve(cwd, flags.out ?? join(root, PRODUCT_LAYER.path)) };
+function listsPackages(dir: string): boolean {
+  return /^(["']?)packages\1\s*:/m.test(pnpmWorkspaceFile(dir) ?? "");
 }
 
 function normalise(pattern: string): string {
@@ -163,14 +174,13 @@ function pnpmPatterns(yaml: string): string[] {
 }
 
 /**
- * The workspace declared at `root`. A `pnpm-workspace.yaml` comes first, except where the repo says it uses another
- * package manager (`named`) and lists `workspaces` too: only pnpm reads that file.
+ * The workspace declared at `root`. A `pnpm-workspace.yaml` that lists packages comes first, except where the repo says
+ * it uses another package manager (`named`) and lists `workspaces` too: only pnpm reads that file.
  */
 export function readWorkspace(root: string): Workspace {
   const named = detectPackageManager(root).name;
-  const yaml = join(root, "pnpm-workspace.yaml");
   const ws = readJson<PackageJson>(join(root, "package.json"))?.workspaces;
-  if (existsSync(yaml) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(withoutBom(readFileSync(yaml, "utf8"))) };
+  if (listsPackages(root) && !(ws && named !== null && named !== "pnpm")) return { kind: "pnpm", patterns: pnpmPatterns(pnpmWorkspaceFile(root) ?? "") };
   if (!ws) return { kind: "none" };
   // Whatever else the field holds names no package, and the grades then refuse the workspace.
   const listed: unknown = Array.isArray(ws) ? ws : ws.packages;
@@ -304,6 +314,12 @@ export function nextApps(pkgs: Pkg[]): Pkg[] {
     const r = routers(p.abs);
     return r.app || r.pages;
   });
+}
+
+/** Whether a folder up to two below `root` is a Next.js app, `web` or `apps/web`: for a repo with no workspace to list its apps. */
+export function appBelow(root: string): boolean {
+  const below = subdirs(root);
+  return nextApps([...below, ...below.flatMap(subdirs)].flatMap((dir) => toPkg(root, dir) ?? [])).length > 0;
 }
 
 /** The installed `next` the app resolves, walking up `node_modules` as Node does. */

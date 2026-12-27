@@ -1,5 +1,5 @@
 // An app's own components as its design system (ADR 0015): where they are found and refused, and an install on them,
-// in a pnpm workspace and in an npm one.
+// in a pnpm workspace, in an npm one, and in a single app with no workspace (ADR 0017).
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ import { resultJson } from "../json.fixture.js";
 import { readLayerStatus } from "../layer-status.js";
 import { runLoader } from "../loader-runtime.js";
 import {
+  APP_LEDGER,
   cli,
   commit,
   committedRepo,
@@ -19,11 +20,14 @@ import {
   installable,
   LEDGER,
   link,
+  linkSingle,
   makeRepo,
   ownComponents,
   ownComponentsRepo,
   rootAppRepo,
+  SINGLE_YES,
   shadcnTemplateRepo,
+  singleApp,
   snapshot,
 } from "./repo.fixture.js";
 import { detectSetup, type SetupDesignSystem } from "./setup.js";
@@ -258,12 +262,44 @@ const npmRepo: Files = {
   "apps/web/next.config.ts": installable["apps/web/next.config.ts"] ?? null,
 };
 
-const INSTALLS = {
-  pnpm: { make: () => committedRepo({}, ownComponentsRepo), argv: YES, link: (root: string) => link(root) },
-  npm: { make: () => turborepo({}, npmRepo), argv: ["--app", "apps/web", "--accept-untested", "workspace,designSystem"], link: (root: string) => linkHoisted(root) },
+/** Where an install is and what it writes there: `code` is the folder of the app's own files, with its `/`. */
+type Shape = { app: string; code: string; layer: string; specifier: string; ledger: string };
+const IN_WEB: Shape = { app: "apps/web", code: "apps/web/", layer: "packages/loupe", specifier: "@repo/loupe", ledger: LEDGER };
+const SINGLE: Shape = { app: ".", code: "", layer: "loupe", specifier: "#loupe", ledger: APP_LEDGER };
+
+const INSTALLS: Record<string, Shape & { make: () => string; argv: string[]; link: (root: string) => void }> = {
+  "pnpm's workspace": { ...IN_WEB, make: () => committedRepo({}, ownComponentsRepo), argv: YES, link: (root) => link(root) },
+  "npm's workspace": {
+    ...IN_WEB,
+    make: () => turborepo({}, npmRepo),
+    argv: ["--app", "apps/web", "--accept-untested", "workspace,designSystem"],
+    link: (root) => linkHoisted(root),
+  },
+  "a single app under npm": { ...SINGLE, make: () => committedRepo({}, singleApp("npm")), argv: SINGLE_YES, link: (root) => linkSingle(root) },
+  "a single app under npm, in src": {
+    ...SINGLE,
+    code: "src/",
+    make: () => committedRepo({}, singleApp("npm", true)),
+    argv: SINGLE_YES,
+    link: (root) => linkSingle(root),
+  },
+  "a single app under pnpm": { ...SINGLE, make: () => committedRepo({}, singleApp("pnpm")), argv: SINGLE_YES, link: (root) => linkSingle(root) },
+  "a single app under pnpm, in src": {
+    ...SINGLE,
+    code: "src/",
+    make: () => committedRepo({}, singleApp("pnpm", true)),
+    argv: SINGLE_YES,
+    link: (root) => linkSingle(root),
+  },
 };
 
-describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (_, { make, argv, link: linked }) => {
+describe.each(Object.entries(INSTALLS))("an install on it, in %s", (_, { app, code, layer, specifier, ledger, make, argv, link: linked }) => {
+  const ui = `${code}components/ui`;
+  const bar = `${code}components/save-bar`;
+  /** From an Adapter under `adapters/ds`, up out of the layer. */
+  const up = "../".repeat(layer.split("/").length + 2);
+  const ofApp = app === "." ? bar : "components/save-bar";
+
   /** Installed and committed, with what the package manager's install leaves. */
   async function installed(): Promise<{ root: string; start: string }> {
     const root = make();
@@ -275,29 +311,34 @@ describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (
     return { root, start };
   }
 
-  it("writes the Product layer at packages/loupe, importing the components by path", async () => {
+  it("writes the Product layer, importing the components by path", async () => {
     const { root } = await installed();
-    const list = json(root, "packages/loupe/adapt-list.json");
-    expect(list).toMatchObject({ formatVersion: 2, designSystem: [UI], components: { [UI]: UI }, app: ["apps/web"] });
-    expect(list.modules[`${UI}/button.tsx`]).toEqual({ adapter: "@repo/loupe/adapters/ds/button", adapted: ["Button"] });
-    expect(list.modules["apps/web/components/save-bar.tsx"]).toEqual({ adapter: "@repo/loupe/adapters/app/components/save-bar", adapted: ["SaveBar"] });
-    expect(Object.keys(json(root, "packages/loupe/package.json").dependencies)).toEqual(["react"]);
-    expect(read(root, "packages/loupe/adapters/ds/button.tsx")).toContain('from "../../../../apps/web/components/ui/button";');
+    const list = json(root, `${layer}/adapt-list.json`);
+    expect(list).toMatchObject({ formatVersion: 2, designSystem: [ui], components: { [ui]: ui }, app: [app] });
+    expect(list.modules[`${ui}/button.tsx`]).toEqual({ adapter: `${specifier}/adapters/ds/button`, adapted: ["Button"] });
+    expect(list.modules[`${bar}.tsx`]).toEqual({ adapter: `${specifier}/adapters/app/${ofApp}`, adapted: ["SaveBar"] });
+    expect(read(root, `${layer}/adapters/ds/button.tsx`)).toContain(`from "${up}${ui}/button";`);
+    // Of Loupe's own files the app owns none: a folder in it is no package.json away.
+    expect(Object.keys(list.modules).filter((module) => module.startsWith(`${layer}/`))).toEqual([]);
+    expect(existsSync(join(root, ledger))).toBe(true);
   });
 
   it("swaps the app's alias to its Adapter, and never an import inside the folder", async () => {
     const { root } = await installed();
     const real = realpathSync(root);
-    const options = { root: real, adaptList: join(real, "packages/loupe/adapt-list.json") };
+    const options = { root: real, adaptList: join(real, layer, "adapt-list.json") };
     const load = (file: string, source: string) => runLoader(source, join(real, file), options).code;
-    const bar = load("apps/web/components/save-bar.tsx", read(root, "apps/web/components/save-bar.tsx"));
-    expect(bar).toContain('import { Button } from "@repo/loupe/adapters/ds/button"');
-    expect(bar).toContain('data-ds-anchor={"apps/web/components/save-bar.tsx › SaveBar › Button[1]"}');
-    const inside = load(`${UI}/card.tsx`, '"use client"\nimport { Button } from "@/components/ui/button"\nexport const Card = () => <Button />\n');
+    const loaded = load(`${bar}.tsx`, read(root, `${bar}.tsx`));
+    expect(loaded).toContain(`import { Button } from "${specifier}/adapters/ds/button"`);
+    expect(loaded).toContain(`data-ds-anchor={"${bar}.tsx › SaveBar › Button[1]"}`);
+    const inside = load(`${ui}/card.tsx`, '"use client"\nimport { Button } from "@/components/ui/button"\nexport const Card = () => <Button />\n');
     expect(inside).toContain('from "@/components/ui/button"');
     expect(inside).toContain("data-ds-anchor=");
+    // Nor is anything in the layer touched: an Adapter would import itself.
+    const adapter = read(root, `${layer}/adapters/ds/button.tsx`);
+    expect(load(`${layer}/adapters/ds/button.tsx`, adapter)).toBe(adapter);
     // The Toolbar finds an Instance's props from its call site.
-    const [found] = createMetaLookup(options)([{ path: "apps/web/app/page.tsx", component: "Button" }]);
+    const [found] = createMetaLookup(options)([{ path: `${code}app/page.tsx`, component: "Button" }]);
     expect(found).toHaveProperty("variant");
   });
 
@@ -305,22 +346,23 @@ describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (
     const { root } = await installed();
     const again = runGenerate({ check: true, verbose: true }, root);
     expect(again.ok).toBe(true);
-    expect(again.lines.filter((line) => line.startsWith(`${UI}/button.tsx#Button`))).toEqual([`${UI}/button.tsx#Button: Adapter`]);
+    expect(again.lines.filter((line) => line.startsWith(`${ui}/button.tsx#Button`))).toEqual([`${ui}/button.tsx#Button: Adapter`]);
   });
 
   it("writes adapt-list.json again from its two roots alone, the same", async () => {
     const { root } = await installed();
-    const before = snapshot(join(root, "packages/loupe"));
-    rmSync(join(root, "packages/loupe/adapt-list.json"));
-    expect(runGenerate({ designSystem: UI, app: "apps/web", check: false, verbose: false }, root).ok).toBe(true);
-    expect(snapshot(join(root, "packages/loupe"))).toEqual(before);
+    const before = snapshot(join(root, layer));
+    rmSync(join(root, layer, "adapt-list.json"));
+    expect(runGenerate({ designSystem: ui, app, check: false, verbose: false }, root).ok).toBe(true);
+    expect(snapshot(join(root, layer))).toEqual(before);
   });
 
-  it("tells the Toolbar of a component added to the folder", async () => {
+  it("tells the Toolbar of a component added to the folder, and of none in the layer", async () => {
     const { root } = await installed();
-    writeFileSync(join(root, UI, "card.tsx"), "export function Card() {\n  return null;\n}\n");
-    const status = readLayerStatus({ root, adaptList: join(root, "packages/loupe/adapt-list.json"), app: join(root, "apps/web") });
+    writeFileSync(join(root, ui, "card.tsx"), "export function Card() {\n  return null;\n}\n");
+    const status = readLayerStatus({ root, adaptList: join(root, layer, "adapt-list.json"), app: join(root, app) });
     expect(status.notGenerated).toEqual(["Card"]);
+    expect(status.command).not.toContain("--out");
   });
 
   it("is healthy to doctor, which reports an Adapter whose component is gone", async () => {
@@ -328,11 +370,11 @@ describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (
     const healthy = await cli(root, ["doctor"]);
     expect(healthy.code, healthy.text).toBe(0);
     expect(healthy.text).toContain("2 relative imports of Adapters resolve");
-    expect(healthy.text).toMatch(/! Design system apps\/web\/components\/ui .* accepted, not tested/);
-    renameSync(join(root, UI, "button.tsx"), join(root, UI, "action.tsx"));
+    expect(healthy.text).toMatch(new RegExp(`! Design system ${ui} .* accepted, not tested`));
+    renameSync(join(root, ui, "button.tsx"), join(root, ui, "action.tsx"));
     const moved = await cli(root, ["doctor"]);
     expect(moved.code).toBe(1);
-    expect(moved.text).toContain("adapters/ds/button.tsx imports ../../../../apps/web/components/ui/button");
+    expect(moved.text).toContain(`adapters/ds/button.tsx imports ${up}${ui}/button`);
   });
 
   it("is a no-op to a second init, and goes back to where it began with remove", async () => {
@@ -344,7 +386,15 @@ describe.each(Object.entries(INSTALLS))("an install on it, in %s's workspace", (
     expect(removed.code, removed.text).toBe(0);
     commit(root, "remove");
     expect(git(root, "diff", "--stat", start)).toBe("");
+    expect(existsSync(join(root, layer))).toBe(false);
   });
+});
+
+it("gives a workspace's Product layer the design system's dependencies, and no more", async () => {
+  const { make, argv } = INSTALLS["pnpm's workspace"] as (typeof INSTALLS)[string];
+  const root = make();
+  expect((await cli(root, ["init", ...argv])).code).toBe(0);
+  expect(Object.keys(json(root, "packages/loupe/package.json").dependencies)).toEqual(["react"]);
 });
 
 describe("loupe generate --design-system on an app's own folder, by hand", () => {

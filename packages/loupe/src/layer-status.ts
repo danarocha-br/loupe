@@ -16,6 +16,7 @@ import { parseJsonText } from "./bom.js";
 import { type CommandPaths, installedBinCommand, loupeCommand } from "./command-line.js";
 import { packageManagerAt } from "./compat/repo.js";
 import type { FormatNotice } from "./format-notice.js";
+import { isAppFolder } from "./layer-place.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
 import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./generate/header.js";
 import { compare, hashFile, sourceFiles, statStamp } from "./meta/sources.js";
@@ -71,7 +72,7 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
 
 /**
  * `loupe generate` as the repo's package manager runs it, such as `pnpm -C apps/app exec loupe generate`, with
- * `--out` only when the layer isn't the default `packages/loupe`. No `--root`: run from the app, `generate` finds
+ * `--out` only when the layer isn't where `generate` looks by itself. No `--root`: run from the app, `generate` finds
  * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. Paths are quoted
  * for a POSIX shell when they need it, since the doctor's come from a ledger anyone can edit.
  *
@@ -97,15 +98,16 @@ function nearestBin({ app, root }: LayerPaths): string {
 /**
  * The command that writes `adapt-list.json` again, which names what `generate` can no
  * longer read from it: the roots, and the layer's import specifier unless its
- * package.json holds one (an in-app layer like the fixture's has no such file).
+ * package.json holds one or it is a single app's folder (another in-app layer, like the fixture's, has neither).
  * The Toolbar's card, `withLoupe` and `loupe doctor` all name this one.
  */
 export function writeAgainCommand(paths: LayerPaths): string {
-  const named = hasPackageName(path.dirname(paths.adaptList));
+  const layer = path.dirname(paths.adaptList);
+  const named = hasPackageName(layer) || isAppFolder(paths.root, layer);
   return `${generateCommand(paths)} ${ROOT_FLAGS}${named ? "" : ` ${SPECIFIER_FLAG}`}`;
 }
 
-/** The rule `generate` follows: the specifier is the layer's package.json `name`, unless the run is told one. */
+/** The rule `generate` follows: the specifier is the layer's package.json `name`, where it has one, unless the run is told one. */
 function hasPackageName(layer: string): boolean {
   try {
     const name = (parseJsonText(readFileSync(path.join(layer, "package.json"), "utf8")) as { name?: unknown }).name;

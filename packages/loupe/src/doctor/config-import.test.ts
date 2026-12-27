@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
-import { configImport } from "./config-import.js";
+import { IN_PACKAGE } from "../layer-place.js";
+import { configImport as importOf } from "./config-import.js";
+
+const configImport = (file: string) => importOf(file, IN_PACKAGE.nextEntry);
 
 const temps: string[] = [];
 afterAll(() => {

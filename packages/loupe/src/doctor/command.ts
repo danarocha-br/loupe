@@ -23,16 +23,16 @@ import {
   judgeTouchPoint,
   type Ledger,
   LEDGER_FORMAT_VERSION,
-  LEDGER_PATH,
   LedgerError,
-  NOT_INITS,
+  notInits,
   pathRefusal,
   readLedger,
 } from "../init/ledger.js";
 import { touchPoints } from "../init/touch-points/list.js";
+import { type LayerPlace, placeAt } from "../layer-place.js";
 import { formatOf, generateCommand, type LayerPaths, writeAgainCommand } from "../layer-status.js";
 import { compare } from "../meta/sources.js";
-import { NEXT_ENTRY, NPM_PACKAGE, PRODUCT_LAYER } from "../names.js";
+import { NPM_PACKAGE } from "../names.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import {
   assemble,
@@ -63,9 +63,9 @@ export type DoctorIo = {
   build?: BuildRunner;
 };
 
-export const doctorUsage = `Usage: loupe doctor [--build]
+export const doctorUsage = (place: LayerPlace) => `Usage: loupe doctor [--build]
 
-Checks the install recorded in ${LEDGER_PATH} and writes nothing: the
+Checks the install recorded in ${place.ledger} and writes nothing: the
 compatibility check, the Loupe versions, the four touch points, the Product
 layer's files, and what the Product layer must resolve. A touch point or a
 generated file changed by hand is listed as drift and left as it is.
@@ -158,9 +158,11 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
     code,
     result: () => assemble("doctor", version, verdict, [], next, details, packageManager),
   });
+  let place: LayerPlace;
   let ledger: Ledger;
   try {
-    ledger = readLedger(root);
+    place = placeAt(root);
+    ledger = readLedger(root, place);
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     io.err(error.message);
@@ -168,15 +170,15 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   }
   const layer = ledger.productLayer;
   if (!layer) {
-    io.err(`Loupe isn't installed here: ${LEDGER_PATH} records no install. Run loupe init.`);
+    io.err(`Loupe isn't installed here: ${place.ledger} records no install. Run loupe init.`);
     return end(1, refusedFor("not-installed"), [{ kind: "loupe", args: ["init"] }]);
   }
   // `init` records the app and the layer's path with the rest of `productLayer`, and the checks here read under both.
   const incomplete = layer.app === undefined || typeof layer.path !== "string";
-  const unusable = pathRefusal(root, ledger) ?? (incomplete ? new LedgerError(NOT_INITS) : undefined);
+  const unusable = pathRefusal(root, ledger, place) ?? (incomplete ? new LedgerError(notInits(place)) : undefined);
   if (unusable) {
     // A newer format's fields may mean something else, so there the thing to say is to upgrade.
-    const tooNew = formatTooNew(ledger, version);
+    const tooNew = formatTooNew(ledger, version, place);
     io.err(tooNew ?? unusable.message);
     return end(1, refusedFor(tooNew === undefined ? unusable.reason : "other-version"));
   }
@@ -207,10 +209,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   }
 
   const init = initStep(answers);
-  versions(report, root, ledger, layer.app, version, adaptList, init, packageManager);
+  versions(report, root, place, ledger, layer.app, version, adaptList, init, packageManager);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
   const files = check.setup ?? setupFiles(root, layer.app);
-  touchPointChecks(report, root, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger), answers);
+  touchPointChecks(report, root, place, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger), answers);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
@@ -219,10 +221,10 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const designSystem = adaptList?.designSystem[0];
   // A newer format's list, which this Loupe can't read, has no `components` here, and isn't taken for anything.
   const ownComponents = isRecordedOwn(root, designSystem, adaptList?.components?.[designSystem ?? ""], layer.app);
-  resolution(report, root, layer.path, layer.app, files.app?.nextConfig ?? null, ownComponents, command, init, packageManager);
+  resolution(report, root, place, layer.path, layer.app, files.app?.nextConfig ?? null, ownComponents, command, init, packageManager);
 
   if (options.build) {
-    await buildCheck(report, root, layer.app, io, options.json);
+    await buildCheck(report, root, place, layer.app, io, options.json);
     details.build = true;
   }
 
@@ -263,6 +265,7 @@ function readAdaptList(root: string, layerPath: string): AdaptListRoots | undefi
 function versions(
   report: Report,
   root: string,
+  place: LayerPlace,
   ledger: Ledger,
   app: string,
   cli: string,
@@ -303,7 +306,7 @@ function versions(
   const listFormat = adaptList?.formatVersion ?? (adaptList ? ADAPT_LIST_FORMAT_VERSION : undefined);
   const formats: string[] = [];
   if (ledgerFormat === undefined || ledgerFormat > LEDGER_FORMAT_VERSION) {
-    formats.push(`${LEDGER_PATH}: formatVersion ${ledgerFormat ?? "missing"}, this Loupe reads ${LEDGER_FORMAT_VERSION}`);
+    formats.push(`${place.ledger}: formatVersion ${ledgerFormat ?? "missing"}, this Loupe reads ${LEDGER_FORMAT_VERSION}`);
   }
   if (listFormat !== undefined && listFormat > ADAPT_LIST_FORMAT_VERSION) {
     formats.push(`adapt-list.json: formatVersion ${listFormat}, this Loupe reads ${ADAPT_LIST_FORMAT_VERSION}`);
@@ -316,6 +319,7 @@ function versions(
 function touchPointChecks(
   report: Report,
   root: string,
+  place: LayerPlace,
   ledger: Ledger,
   files: SetupFiles,
   version: string,
@@ -324,7 +328,7 @@ function touchPointChecks(
 ): void {
   report.heading("Touch points", "touch-points");
   const init = initStep(answers);
-  const points = touchPoints({ ...files, version, workspaceProtocol: "" });
+  const points = touchPoints({ ...files, place, version, workspaceProtocol: "" });
   const recorded = ledger.touchPoints ?? [];
   const ids = new Set(points.map((t) => t.id));
   const missing = (label: string) => report.fail(`${label}: Loupe's edit is missing`, ["Run loupe init to reapply it."], [], [init]);
@@ -489,6 +493,7 @@ const isFile = (file: string) => statSync(file, { throwIfNoEntry: false })?.isFi
 function resolution(
   report: Report,
   root: string,
+  place: LayerPlace,
   layerPath: string,
   app: string,
   /** The app's Next config, from the root; null when it has none, which the touch points report. */
@@ -536,7 +541,7 @@ function resolution(
       layerAbs,
       layerJson ? dependencyNames(layerJson).sort(compare) : [],
     ],
-    [app, path.join(root, app), [NPM_PACKAGE, PRODUCT_LAYER.name].sort(compare)],
+    [app, path.join(root, app), [NPM_PACKAGE, ...(place.name === null ? [] : [place.name])].sort(compare)],
   ];
   for (const [label, dir, names] of needs) {
     if (names.length === 0) continue;
@@ -546,10 +551,11 @@ function resolution(
   }
 
   // Only where the app finds the layer at all: a missing one is reported above.
-  if (nextConfig !== null && packageDir(path.join(root, app), PRODUCT_LAYER.name)) {
-    const { how, resolves } = configImport(path.join(root, nextConfig));
-    if (resolves) report.ok(`${nextConfig} resolves ${NEXT_ENTRY}, loaded as ${how}`);
-    else report.fail(`${nextConfig} can't resolve ${NEXT_ENTRY}, loaded as ${how}`, [], ["Run loupe init."], [init]);
+  const found = place.name === null ? isFile(path.join(root, app, place.nextEntry)) : packageDir(path.join(root, app), place.name) !== undefined;
+  if (nextConfig !== null && found) {
+    const { how, resolves } = configImport(path.join(root, nextConfig), place.nextEntry);
+    if (resolves) report.ok(`${nextConfig} resolves ${place.nextEntry}, loaded as ${how}`);
+    else report.fail(`${nextConfig} can't resolve ${place.nextEntry}, loaded as ${how}`, [], ["Run loupe init."], [init]);
   }
 
   // `init` pins Loupe's version in the layer and never installs it, so an upgrade leaves the layer on
@@ -572,7 +578,7 @@ function resolution(
 }
 
 // 10. Opt-in: a production build, scanned.
-async function buildCheck(report: Report, root: string, app: string, io: DoctorIo, json: boolean): Promise<void> {
+async function buildCheck(report: Report, root: string, place: LayerPlace, app: string, io: DoctorIo, json: boolean): Promise<void> {
   report.heading("Production build", "build");
   const appAbs = path.join(root, app);
   const runner = io.build ?? nextBuild;
@@ -582,7 +588,7 @@ async function buildCheck(report: Report, root: string, app: string, io: DoctorI
     return;
   }
   report.ok(`next build passed (${result.describe})`);
-  const scan = scanBuild(path.join(appAbs, ".next"));
+  const scan = scanBuild(path.join(appAbs, ".next"), place);
   if (!scan.found) {
     report.fail(`Can't find a build to scan: no ${app}/.next/required-server-files.json`, [
       "doctor --build reads .next; a custom distDir or output: \"export\" isn't supported.",
@@ -591,7 +597,8 @@ async function buildCheck(report: Report, root: string, app: string, io: DoctorI
   }
   report.note(`Scanned ${scan.files} files in ${app}/.next (skipping .next/cache, .next/dev and source maps).`);
   for (const [needle, files] of scan.hits) {
-    if (files.length === 0) report.ok(`No "${needle}" in .next`);
+    const but = needle === NPM_PACKAGE && scan.mountPath ? ", except as the path of the mount, which draws nothing there" : "";
+    if (files.length === 0) report.ok(`No "${needle}" in .next${but}`);
     else report.fail(`"${needle}" found in ${files.length} file${files.length === 1 ? "" : "s"}`, files);
   }
   if (scan.serverFiles.length === 0) report.ok("required-server-files.json names no Loupe loader");
