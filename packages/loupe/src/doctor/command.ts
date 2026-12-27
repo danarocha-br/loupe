@@ -13,6 +13,7 @@ import { resultItems } from "../compat/check-result.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
+import { uncommittedInstall } from "../init/guarded.js";
 import { initStep } from "../init/init-result.js";
 import {
   asRecorded,
@@ -212,7 +213,9 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   versions(report, root, place, ledger, layer.app, version, adaptList, init, packageManager);
   // The Setup the check detected, else the recorded app's files: the check refuses an app its install outlived.
   const files = check.setup ?? setupFiles(root, layer.app);
-  touchPointChecks(report, root, place, ledger, asRecorded(root, files, ledger), version, ignoredLayout(root, files, ledger), answers);
+  const recorded = asRecorded(root, files, ledger);
+  touchPointChecks(report, root, place, ledger, recorded, version, ignoredLayout(root, files, ledger), answers);
+  const uncommitted = () => uncommittedInstall(root, recorded, version, place);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
@@ -221,7 +224,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const designSystem = adaptList?.designSystem[0];
   // A newer format's list, which this Loupe can't read, has no `components` here, and isn't taken for anything.
   const ownComponents = isRecordedOwn(root, designSystem, adaptList?.components?.[designSystem ?? ""], layer.app);
-  resolution(report, root, place, layer.path, layer.app, files.app?.nextConfig ?? null, ownComponents, command, init, packageManager);
+  resolution(report, root, place, layer.path, layer.app, files.app?.nextConfig ?? null, ownComponents, command, init, packageManager, uncommitted);
 
   if (options.build) {
     await buildCheck(report, root, place, layer.app, io, options.json);
@@ -503,6 +506,8 @@ function resolution(
   command: string,
   init: Step,
   packageManager: PackageManager | null,
+  /** The install's files with uncommitted changes. */
+  uncommitted: () => string[],
 ): void {
   report.heading("Resolution", "resolution");
   // The sentences say the plain install a person types; the Result's step, the one that may rewrite the lockfile.
@@ -567,11 +572,21 @@ function resolution(
   if (pinned !== undefined && /^\d/.test(pinned) && resolved !== undefined) {
     if (pinned === resolved) report.ok(`${layerPath} resolves Loupe ${resolved}, the version its devDependencies pin`);
     else {
+      const lockfile = packageManager?.lockfile;
+      // Named while the upgrade that moved the pin is uncommitted. Once committed, what else is dirty is the person's.
+      const dirty = uncommitted();
+      const others = dirty.includes(`${layerPath}/package.json`) ? dirty : [];
+      const beside = others.length > 0 ? ", with these files of the install that aren't committed yet:" : ".";
       report.fail(
         `${layerPath} pins Loupe ${pinned} in devDependencies, and resolves ${resolved}`,
-        ["A Loupe upgrade leaves the Product layer on the old copy until it is installed.", `${run}, then commit ${packageManager?.lockfile ?? "the lockfile"}.`],
         [],
-        packageManager ? [...install, { kind: "commit", files: [packageManager.lockfile] }] : [],
+        // Advice, which is never cut short: every file is named.
+        [
+          "A Loupe upgrade leaves the Product layer on the old copy until it is installed.",
+          `${run}, then commit ${lockfile ?? "the lockfile"}${beside}`,
+          ...others.map((file) => `  ${file}`),
+        ],
+        lockfile === undefined ? [] : [...install, { kind: "commit", files: [...others, lockfile].sort() }],
       );
     }
   }

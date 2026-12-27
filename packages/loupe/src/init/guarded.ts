@@ -3,6 +3,7 @@
 // yes that `init` would stop (ADR 0014: the CLI alone knows that list).
 
 import type { SetupFiles } from "../compat/setup.js";
+import { uncommittedGuarded } from "../dirty-tree.js";
 import type { LayerPlace } from "../layer-place.js";
 import type { PackageManager } from "../package-manager/package-manager.js";
 import { touchPoints } from "./touch-points/list.js";
@@ -17,4 +18,12 @@ export function protectedPaths(
   // Without the app, only the touch points at the root are known yet.
   const points = touchPoints({ ...files, place, version, workspaceProtocol: "" });
   return [...(packageManager ? [packageManager.lockfile] : []), `${place.path}/`, ...points.map((t) => t.file)];
+}
+
+/**
+ * The install's files git has as uncommitted: what is left to commit after `init` writes. The lockfile is left out, for
+ * the caller to name. Empty where git can't say.
+ */
+export function uncommittedInstall(root: string, files: SetupFiles, version: string, place: LayerPlace): string[] {
+  return (uncommittedGuarded(root, protectedPaths(null, files, version, place)) ?? []).filter((file) => !file.includes("/node_modules/"));
 }

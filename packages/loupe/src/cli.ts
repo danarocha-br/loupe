@@ -11,6 +11,7 @@ import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js"
 import { type LayerPlace, likelyPlace } from "./layer-place.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
 import { assemble, type CommandRun, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
+import { forTerminal } from "./terminal.js";
 import { version } from "./version.js";
 
 export type Io = {
@@ -164,7 +165,30 @@ export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function run(argv: readonly string[], io: Io): Promise<number> {
+/** `io`, with every line and question as a terminal can show it. */
+function escaped(io: Io): Io {
+  const { out, err, ask } = io;
+  return {
+    ...io,
+    out: (line) => out(forTerminal(line)),
+    err: (line) => err(forTerminal(line)),
+    ask: ask && ((question) => ask(forTerminal(question))),
+  };
+}
+
+/** `run` as the bin runs it: an error nobody expected is printed, as every line is, and ends the run. */
+export async function main(argv: readonly string[], io: Io): Promise<number> {
+  try {
+    return await run(argv, io);
+  } catch (error) {
+    escaped(io).err(errorText(error));
+    return 1;
+  }
+}
+
+/** One command. Whatever it prints goes through `forTerminal`; an error it didn't expect is thrown. */
+export async function run(argv: readonly string[], given: Io): Promise<number> {
+  const io = escaped(given);
   const [first, ...rest] = argv;
 
   if (first === undefined || first === "-h" || first === "--help") {

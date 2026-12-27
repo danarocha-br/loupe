@@ -19,6 +19,7 @@ import {
   noDesignSystemRepo,
   severalAppsRepo,
   snapshot,
+  uncommitted,
 } from "../compat/repo.fixture.js";
 import { failedJson, loupe, resultJson } from "../json.fixture.js";
 import { PNPM_INSTALL, resultSchema } from "../result.fixture.js";
@@ -177,7 +178,9 @@ describe("loupe init --json", () => {
       outcome: "ok",
       details: { ledgerVersion: "0.0.4", upgrade: { from: "0.0.4", to: version, finished: true } },
     });
-    expect(result.next).toEqual([PNPM_INSTALL, { kind: "commit", files: ["pnpm-lock.yaml"] }]);
+    const left = uncommitted(root);
+    expect(left).toContain("apps/web/package.json");
+    expect(result.next).toEqual([PNPM_INSTALL, { kind: "commit", files: [...left, "pnpm-lock.yaml"].sort() }]);
   });
 
   it("refuses an app that is a link out of the repo", async () => {

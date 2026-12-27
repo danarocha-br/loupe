@@ -919,3 +919,8 @@ async function runAs(pinned: string, argv: readonly string[], io: Parameters<typ
   }
   throw new Error(`cli can pin a Loupe version for init and doctor, not for ${command}`);
 }
+
+/** The files with uncommitted changes, as git lists them. */
+export function uncommitted(root: string): string[] {
+  return git(root, "status", "--porcelain", "-z", "--untracked-files=all").split("\0").filter(Boolean).map((entry) => entry.slice(3));
+}

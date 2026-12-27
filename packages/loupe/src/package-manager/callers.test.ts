@@ -70,7 +70,8 @@ describe("npm, behind the same interface", () => {
     bump(root, "9.9.9");
     commit(root);
     const upgraded = await cli(root, INIT, { version: "9.9.9" });
-    expect(upgraded.text).toContain("Next: run npm install so @repo/loupe resolves Loupe 9.9.9, then commit package-lock.json.");
+    expect(upgraded.text).toContain("Next: run npm install so @repo/loupe resolves Loupe 9.9.9. Loupe never writes the lockfile.");
+    expect(upgraded.text).toContain("\n  package-lock.json\n");
     expect(upgraded.text).not.toMatch(PNPMS);
   });
 
