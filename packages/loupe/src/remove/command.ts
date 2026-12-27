@@ -146,6 +146,8 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     io.out(`Nothing to remove: there is no ${place.ledger}, so loupe init hasn't run here.`);
     return end(0, { outcome: "ok" });
   }
+  /** The same command again, for a run that stopped before its first write. */
+  const rerun: NextStep[] = [{ kind: "loupe", args: ["remove", ...(options.allowDirty ? ["--allow-dirty"] : [])] }];
   let plan: Plan;
   try {
     const ledger = readRemovableLedger(root, place);
@@ -157,7 +159,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
       io.err(linked.sentence);
       io.out(NOTHING_WRITTEN);
       details.kept.push({ file: linked.link, why: linked.why });
-      return end(1, { outcome: "needs-attention" }, [{ kind: "loupe", args: ["remove", ...(options.allowDirty ? ["--allow-dirty"] : [])] }]);
+      return end(1, { outcome: "needs-attention" }, rerun);
     }
     plan = planRemoval(root, place, ledger, packageManager);
   } catch (error) {
@@ -170,7 +172,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
     io.err(`${refusal.detail} loupe remove ends with an install, so it stops here.`);
     if (refusal.fix) io.err(`Fix: ${refusal.fix}`);
     io.out(NOTHING_WRITTEN);
-    return end(1, { outcome: "needs-attention" }, [{ kind: "loupe", args: ["remove", ...(options.allowDirty ? ["--allow-dirty"] : [])] }]);
+    return end(1, { outcome: "needs-attention" }, rerun);
   }
 
   // The dirty-tree rule, for the files this run would change only, so a second

@@ -32,6 +32,7 @@ import {
   withBom,
   jsonSavedWithBom,
   sourcesSavedWithBom,
+  uncommitted,
 } from "../compat/repo.fixture.js";
 import { stampJson } from "../generate/header.js";
 import { loupe } from "../json.fixture.js";
@@ -691,13 +692,10 @@ describe("upgrading by rerunning loupe init", () => {
   const pinned = (root: string) => JSON.parse(read(root, "packages/loupe/package.json")).devDependencies?.["@danarocha/loupe"];
   const NEW_HASH = sha256(JSON.stringify({ dependencies: { "@repo/loupe": "workspace:*" }, devDependencies: ["@danarocha/loupe"] }));
 
-  /** The files with uncommitted changes, as git lists them. */
-  const changed = (root: string) =>
-    git(root, "status", "--porcelain", "-z", "--untracked-files=all").split("\0").filter(Boolean).map((entry) => entry.slice(3));
   /** The files the closing lines of an upgrade name to commit. */
   const toCommit = (text: string) => {
     const lines = text.split("\n");
-    const from = lines.indexOf("Then commit what this run changed:");
+    const from = lines.indexOf("Then commit what isn't committed yet:");
     const after = lines.slice(from + 1);
     const to = after.findIndex((line) => !line.startsWith("  "));
     return from === -1 ? [] : after.slice(0, to === -1 ? undefined : to).map((line) => line.trim());
@@ -716,7 +714,7 @@ describe("upgrading by rerunning loupe init", () => {
     expect(text).toMatch(/\+ package-json +apps\/web\/package\.json: moved @repo\/loupe from devDependencies to dependencies/);
     expect(text).toContain("Next: run pnpm install so @repo/loupe resolves Loupe 0.1.1. Loupe never writes the lockfile.");
     // Every file git sees changed, and the lockfile the install will change.
-    expect(toCommit(text)).toEqual([...changed(root), "pnpm-lock.yaml"].sort());
+    expect(toCommit(text)).toEqual([...uncommitted(root), "pnpm-lock.yaml"].sort());
     expect(toCommit(text)).toContain(PKG);
     expect(code, text).toBe(0);
     // Byte for byte a fresh install, ledger included.
@@ -870,7 +868,7 @@ describe("upgrading by rerunning loupe init", () => {
     expect(code).toBe(0);
     expect(pinned(root)).toBe("0.0.5");
     expect(text).toContain("Next: run pnpm install so @repo/loupe resolves Loupe 0.0.5. Loupe never writes the lockfile.");
-    expect(toCommit(text)).toEqual([...changed(root), "pnpm-lock.yaml"].sort());
+    expect(toCommit(text)).toEqual([...uncommitted(root), "pnpm-lock.yaml"].sort());
 
     commit(root);
     const again = await initAt(root, "0.0.5");
@@ -898,11 +896,10 @@ describe("upgrading by rerunning loupe init", () => {
     expect(rerun.code).toBe(0);
     expect(rerun.text).toContain("Upgraded from Loupe 0.0.4 to 0.0.5.");
     expect(rerun.text).toContain("Next: run pnpm install so @repo/loupe resolves Loupe 0.0.5");
-    expect(toCommit(rerun.text)).toEqual([...changed(root), "pnpm-lock.yaml"].sort());
-    expect(rerun.text).not.toContain("uncommitted before this run");
+    expect(toCommit(rerun.text)).toEqual([...uncommitted(root), "pnpm-lock.yaml"].sort());
   });
 
-  it("says an earlier run's files are still to commit when --allow-dirty finishes an upgrade", async () => {
+  it("names an earlier run's files too when --allow-dirty finishes an upgrade", async () => {
     const root = await installedAt004();
     const original = read(root, LAYOUT);
     writeFileSync(path.join(root, LAYOUT), original.replace("<LoupeMount />", "<LoupeMount debug />"));
@@ -914,11 +911,8 @@ describe("upgrading by rerunning loupe init", () => {
     writeFileSync(path.join(root, LAYOUT), original);
     const rerun = await initAt(root, "0.0.5", "--allow-dirty");
     expect(rerun.code, rerun.text).toBe(0);
-    // This run's own writes: not the Product layer's package.json, which the blocked run left uncommitted.
-    expect(toCommit(rerun.text)).toContain(LEDGER);
-    expect(toCommit(rerun.text)).not.toContain("packages/loupe/package.json");
-    expect(changed(root)).toContain("packages/loupe/package.json");
-    expect(rerun.text).toContain("What was uncommitted before this run, listed above, is still uncommitted.");
+    expect(uncommitted(root)).toContain("packages/loupe/package.json");
+    expect(toCommit(rerun.text)).toEqual([...uncommitted(root), "pnpm-lock.yaml"].sort());
   });
 
   it("makes doctor name the upgrade's uncommitted files with the lockfile", async () => {
@@ -930,8 +924,8 @@ describe("upgrading by rerunning loupe init", () => {
 
     const stale = await doctorAt(root, "0.0.5");
     expect(stale.text).toContain("Run pnpm install, then commit pnpm-lock.yaml, with these files of the install that aren't committed yet:");
-    for (const file of changed(root)) expect(stale.text).toContain(`      ${file}`);
-    expect(changed(root)).toContain(PKG);
+    for (const file of uncommitted(root)) expect(stale.text).toContain(`      ${file}`);
+    expect(uncommitted(root)).toContain(PKG);
   });
 
   it("makes doctor fail while the layer resolves an older Loupe than it pins, until pnpm install", async () => {
@@ -943,12 +937,16 @@ describe("upgrading by rerunning loupe init", () => {
 
     // The person's first install moved the app's copy; the layer's own stays until the second one.
     link(root, { app: "0.0.5", layer: "0.0.4" });
+    // The upgrade is committed: an edit of the person's own is no file of it.
+    const layout = read(root, LAYOUT);
+    writeFileSync(path.join(root, LAYOUT), `${layout}\n// mine\n`);
     const stale = await doctorAt(root, "0.0.5");
     expect(stale.code).toBe(1);
     expect(stale.text).toContain("✗ packages/loupe pins Loupe 0.0.5 in devDependencies, and resolves 0.0.4");
     expect(stale.text).toContain("Run pnpm install, then commit pnpm-lock.yaml.");
     expect(stale.text).toContain("Result: 1 problem.");
 
+    writeFileSync(path.join(root, LAYOUT), layout);
     link(root, { app: "0.0.5", layer: "0.0.5" });
     const fixed = await doctorAt(root, "0.0.5");
     expect(fixed.text).toContain("✓ packages/loupe resolves Loupe 0.0.5, the version its devDependencies pin");

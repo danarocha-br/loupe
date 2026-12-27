@@ -10,11 +10,10 @@ import { checkCompatibility } from "../compat/check.js";
 import { dependencyNames, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { isRecordedOwn, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { resultItems } from "../compat/check-result.js";
-import { uncommittedGuarded } from "../dirty-tree.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { runGenerate } from "../generate/command.js";
 import { GENERATE_FORMAT_VERSION } from "../generate/header.js";
-import { protectedPaths } from "../init/guarded.js";
+import { uncommittedInstall } from "../init/guarded.js";
 import { initStep } from "../init/init-result.js";
 import {
   asRecorded,
@@ -216,9 +215,7 @@ export async function runDoctor(options: DoctorOptions, io: DoctorIo): Promise<D
   const files = check.setup ?? setupFiles(root, layer.app);
   const recorded = asRecorded(root, files, ledger);
   touchPointChecks(report, root, place, ledger, recorded, version, ignoredLayout(root, files, ledger), answers);
-  // The install's own files git has as uncommitted, to name beside the lockfile: an upgrade's, as `init` leaves them.
-  const uncommitted = () =>
-    (uncommittedGuarded(root, protectedPaths(null, recorded, version, place)) ?? []).filter((file) => !file.includes("/node_modules/"));
+  const uncommitted = () => uncommittedInstall(root, recorded, version, place);
   // What the Toolbar's cards are given too, so the doctor's commands match theirs. Plain `generate` reads
   // its roots from adapt-list.json, so while that is missing every line names the command that writes it again.
   const paths: LayerPaths = { root, adaptList: path.join(root, layer.path, "adapt-list.json"), app: path.join(root, layer.app) };
@@ -509,7 +506,7 @@ function resolution(
   command: string,
   init: Step,
   packageManager: PackageManager | null,
-  /** The install's files with uncommitted changes, the lockfile aside. */
+  /** The install's files with uncommitted changes. */
   uncommitted: () => string[],
 ): void {
   report.heading("Resolution", "resolution");
@@ -576,7 +573,9 @@ function resolution(
     if (pinned === resolved) report.ok(`${layerPath} resolves Loupe ${resolved}, the version its devDependencies pin`);
     else {
       const lockfile = packageManager?.lockfile;
-      const others = uncommitted().filter((file) => file !== lockfile);
+      // Named while the upgrade that moved the pin is uncommitted. Once committed, what else is dirty is the person's.
+      const dirty = uncommitted();
+      const others = dirty.includes(`${layerPath}/package.json`) ? dirty : [];
       const beside = others.length > 0 ? ", with these files of the install that aren't committed yet:" : ".";
       report.fail(
         `${layerPath} pins Loupe ${pinned} in devDependencies, and resolves ${resolved}`,

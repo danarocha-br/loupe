@@ -422,7 +422,9 @@ restart a running `next dev`; `.next` is left alone.
 
 It refuses when a file it would change has uncommitted changes (the lockfile
 counts when the dependencies go), and outside a git repository. Like `init` and
-`doctor`, it also refuses a ledger whose app leads out of the repo. If the
+`doctor`, it also refuses a ledger whose app leads out of the repo. Where
+`packages/loupe`, or a folder above it, is a link to another folder of the repo,
+it writes nothing and says which folder to move back in its place. If the
 install fails, it puts the dependencies back so the next run retries. In a
 repo Loupe can't run an install in (it doesn't say which package manager it
 uses, or it uses yarn or bun), it stops before it changes anything, and says

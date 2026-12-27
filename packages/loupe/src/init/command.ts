@@ -25,6 +25,7 @@ import {
   type FileEntry,
   formatTooNew,
   type IgnoredLayout,
+  asRecorded,
   ignoredLayout,
   installRefusal,
   judgeLayerFile,
@@ -41,7 +42,7 @@ import {
   saveLedger,
   type TouchPointEntry,
 } from "./ledger.js";
-import { protectedPaths } from "./guarded.js";
+import { protectedPaths, uncommittedInstall } from "./guarded.js";
 import { generatePart, type InitEnd, type InitFound, type InitRun, initResult, initStep } from "./init-result.js";
 import { appFolderFiles, productLayerFiles } from "./product-layer.js";
 import { fileHash, sha256 } from "./syntax.js";
@@ -281,7 +282,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   io.out("");
 
   // A mount an older init put in a layout Next.js ignores: said, never moved.
-  run = new Run(root, place, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager);
+  const leftToCommit = () => uncommittedInstall(root, asRecorded(root, setup, ledger), version, place);
+  run = new Run(root, place, ledger, io, upgrade, options, ignoredLayout(root, setup, ledger), found, packageManager, leftToCommit);
   // That yes is uncommitted too, so a stop after it names the ledger among what was written.
   if (checkWroteLedger) run.written.add(place.ledger);
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
@@ -403,6 +405,8 @@ class Run {
     readonly found: InitFound,
     /** What installs here: its command goes in the Result's `install` steps. */
     readonly packageManager: PackageManager,
+    /** The install's files with uncommitted changes, asked once the run has written. */
+    readonly leftToCommit: () => string[],
   ) {}
 
   private record(): void {
@@ -615,16 +619,15 @@ class Run {
   }
 
   /**
-   * The end of an upgrade: says which files to commit, and returns the step that does. They are what this run wrote,
-   * `generate`'s among them, and the lockfile where an install follows. What `--allow-dirty` let through is named
-   * above, in the guard's words, so it is only pointed at.
+   * The end of an upgrade: says which files to commit, and returns the step that does. They are the install's files git
+   * has as uncommitted, an earlier run's among them, and the lockfile where an install follows.
    */
-  private commitStep(installs: boolean): Step {
-    const files = [...new Set([...this.written, ...(this.found.generate?.changed ?? []), ...(installs ? [this.packageManager.lockfile] : [])])].sort();
-    this.io.out("Then commit what this run changed:");
+  private printCommitStep(installs: boolean): Step[] {
+    const files = [...new Set([...this.leftToCommit(), ...(installs ? [this.packageManager.lockfile] : [])])].sort();
+    if (files.length === 0) return [];
+    this.io.out("Then commit what isn't committed yet:");
     for (const file of files) this.io.out(`  ${file}`);
-    if (this.found.uncommitted()?.length) this.io.out("What was uncommitted before this run, listed above, is still uncommitted.");
-    return { kind: "commit", files };
+    return [{ kind: "commit", files }];
   }
 
   /** What an upgrade that can't finish yet says, and nothing otherwise. */
@@ -718,16 +721,16 @@ class Run {
     } else {
       this.printLinkStep();
     }
-    const install: Step[] = layerToInstall ? [installStep(this.packageManager)] : this.linkSteps();
-    if (upgraded) install.push(this.commitStep(install.length > 0));
+    const steps: Step[] = layerToInstall ? [installStep(this.packageManager)] : this.linkSteps();
+    if (upgraded) steps.push(...this.printCommitStep(steps.length > 0));
     if (this.manual > 0) {
       this.printManualCount();
       const line = this.unfinished("until the manual steps are recorded");
       if (line) io.out(line);
-      return [EXIT_MANUAL, { verdict: { outcome: "manual-step" }, next: [...install, ...this.manualSteps()] }];
+      return [EXIT_MANUAL, { verdict: { outcome: "manual-step" }, next: [...steps, ...this.manualSteps()] }];
     }
     if (rerun) io.out(rerun);
-    return [0, { verdict: { outcome: "ok" }, next: [...install, ...rerunSteps] }];
+    return [0, { verdict: { outcome: "ok" }, next: [...steps, ...rerunSteps] }];
   }
 }
 
