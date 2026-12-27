@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { APP_LEDGER, cli, commit, committedRepo, type Files, git, installedRepo, LEDGER, SINGLE_YES, singleApp, snapshot } from "./compat/repo.fixture.js";
 import { appFolderFiles } from "./init/product-layer.js";
+import { loupe } from "./json.fixture.js";
 import { linkLeadingOut, linksOnTheWay } from "./links.js";
 import { parseMetaArgs } from "./meta/command.js";
 import { writeMeta } from "./meta/write.js";
@@ -229,16 +230,50 @@ describe.each(INSTALLS)("loupe init into %s", (layer, argv, ledger, base) => {
     await refuses(root, outside, `${layer}/${file} ${LEAVES}`);
   });
 
-  it("stops at generate where one of its folders is a link, with nothing written there", async () => {
+  it.each(["adapters", "meta"])("refuses %s, a folder of generate's, when it is a link", async (folder) => {
     const root = committedRepo({}, base);
     const outside = outsideFolder();
-    linkTo(root, `${layer}/adapters`, outside);
+    linkTo(root, `${layer}/${folder}`, outside);
+    asLoupes(root);
+    await refuses(root, outside, `${layer}/${folder} is a link, and loupe generate writes only in`);
+  });
+
+  // Which folders it has below those is known only once it has read the design system, after init's own writes.
+  it("stops at generate where a folder further down is a link, with nothing written there", async () => {
+    const root = committedRepo({}, base);
+    const outside = outsideFolder();
+    linkTo(root, `${layer}/adapters/ds`, outside);
     asLoupes(root);
     commit(root, "a link");
     const { code, text } = await cli(root, argv);
     expect(code).toBe(1);
-    expect(text).toContain(`${layer}/adapters is a link, and loupe generate writes only in`);
+    expect(text).toContain(`${layer}/adapters/ds is a link, and loupe generate writes only in`);
     expect(snapshot(outside)).toEqual({});
+  });
+});
+
+describe("loupe check, where it would record a yes", () => {
+  const LINKS: [what: string, at: string, to: (outside: string) => string][] = [
+    ["the ledger is a link to nothing", LEDGER, (outside) => path.join(outside, "not-there.json")],
+    ["the ledger is a link to a file outside the repo", LEDGER, (outside) => path.join(outside, "settings.json")],
+    ["the layer is a link out of the repo", "packages/loupe", (outside) => outside],
+  ];
+
+  it.each(LINKS)("refuses before it asks when %s", async (_when, at, to) => {
+    const root = committedRepo({ "apps/web/.babelrc": "{}\n" });
+    const outside = outsideFolder({ "settings.json": '{ "mine": 1 }\n' });
+    linkTo(root, at, to(outside));
+    const before = [snapshot(root), snapshot(outside)];
+    for (const flags of [[], ["--accept-untested", "bundler"]]) {
+      const { code, text } = await cli(root, ["check", ...flags], { answers: ["yes"] });
+      expect(text).toContain(`${at} is a link that leads out of the repo, or to nothing. Loupe only edits files inside it.`);
+      expect(text).not.toContain("Continue?");
+      expect(text.endsWith("Nothing was written.")).toBe(true);
+      expect(code).toBe(1);
+    }
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+    const { out } = await loupe(root, ["check", "--json", "--accept-untested", "bundler"]);
+    expect(JSON.parse(out.join("\n"))).toMatchObject({ outcome: "refused", reason: "outside-repo" });
   });
 });
 
@@ -339,13 +374,27 @@ describe("loupe meta", () => {
     expect([snapshot(out), snapshot(outside)]).toEqual(before);
   });
 
+  it("writes through links that stay in the repo, the default folder's own too", () => {
+    const repo = outsideFolder({ "pnpm-workspace.yaml": "packages: [ds]\n", "generated/a.txt": "", "ds/meta/a.txt": "" });
+    linkTo(repo, "ds/meta/ui", path.join(repo, "generated"));
+    writeMeta(path.join(repo, "ds/meta"), [module("ui/button.tsx")]);
+    expect(existsSync(path.join(repo, "generated/button.tsx.json"))).toBe(true);
+    linkTo(repo, "ds/meta", path.join(repo, "generated"));
+    const at = vi.spyOn(process, "cwd").mockReturnValue(path.join(repo, "ds"));
+    try {
+      expect(parseMetaArgs([])).toMatchObject({ outDir: path.join(repo, "ds/meta") });
+    } finally {
+      at.mockRestore();
+    }
+  });
+
   it("asks for --out when the default folder is a link that leads out", () => {
     const cwd = outsideFolder();
     linkTo(cwd, "meta", outsideFolder());
     const at = vi.spyOn(process, "cwd").mockReturnValue(cwd);
     try {
       expect(parseMetaArgs([])).toBe(
-        "meta is a link that leads out of this folder, or to nothing. Name the folder to write in with --out <dir>.",
+        "meta is a link that leads out of the repo, or to nothing. Name the folder to write in with --out <dir>.",
       );
       expect(parseMetaArgs(["--out", "meta"])).toMatchObject({ outDir: path.join(cwd, "meta") });
     } finally {
@@ -372,6 +421,16 @@ describe("the links on the way to a file", () => {
     expect(linksOnTheWay(root, "one/two/a.txt")).toEqual(["one", "one/two"]);
     expect(linksOnTheWay(root, "one/none/two")).toEqual(["one"]);
     expect(linksOnTheWay(root, "real/inner/a.txt")).toEqual([]);
+  });
+
+  it("end at a file where a folder was looked for, and at a link to itself", () => {
+    const root = outsideFolder({ "a.txt": "" });
+    linkTo(root, "file", "a.txt");
+    linkTo(root, "round", "round");
+    expect(linksOnTheWay(root, "a.txt/b/c")).toEqual([]);
+    expect(linksOnTheWay(root, "file/b")).toEqual(["file"]);
+    expect(linksOnTheWay(root, "round/b")).toEqual(["round"]);
+    expect(linkLeadingOut(root, "round/b")).toBe("round");
   });
 
   it("lead out past one that stays in", () => {

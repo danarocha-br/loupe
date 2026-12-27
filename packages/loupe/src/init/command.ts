@@ -11,6 +11,7 @@ import { resultItems } from "../compat/check-result.js";
 import { declaredRange, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
+import { linkedFolderRefusal } from "../generate/apply.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
 import { type LayerPlace, placeAt } from "../layer-place.js";
 import { NPM_PACKAGE } from "../names.js";
@@ -210,7 +211,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     };
     if (refuse(installRefusal(root, app), "outside-repo")) return false;
     // Again: only now is the app known where the ledger and `--app` named none, and a file may have been saved
-    // while the check waited for its yes. Before the layout is looked into: a file replaced by a folder can't be read.
+    // while the check waited for its yes. Before the files it edits are looked into: one replaced by a folder can't be read.
     if (!options.adopt && refusesDirty(setup)) {
       stop = dirtyEnd;
       return false;
@@ -246,9 +247,11 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
         ? appFolderFiles()
         : productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
     if (!options.adopt) {
-      const inLayer = [...files.keys()].map((file) => layerRefusal(root, `${place.path}/${file}`)).find((why) => why !== undefined);
+      const layerWhy =
+        [...files.keys()].map((file) => layerRefusal(root, `${place.path}/${file}`)).find((why) => why !== undefined) ??
+        linkedFolderRefusal(path.join(root, place.path), place.path);
       const points = touchPoints({ ...setup, place, version, workspaceProtocol: protocol });
-      if (refuse(inLayer ?? editedFileRefusal(root, setup, points, current), "outside-repo")) return false;
+      if (refuse(layerWhy ?? editedFileRefusal(root, setup, points, current), "outside-repo")) return false;
     }
     needs = { designSystem, protocol, files, packageManager };
     return true;
@@ -343,6 +346,7 @@ function checkStopped(check: CheckResult, end: (code: number, how: InitEnd) => I
       return end(1, { verdict: { outcome: "unsupported" } });
     case "bad-flag":
     case "unusable-ledger":
+    case "outside-repo":
       return end(1, { verdict: refusedFor(stopped.by) });
     default:
       // A no at the prompt, which only a run without `--json` can give: there, no Result is asked for. Should one be,

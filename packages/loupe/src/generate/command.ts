@@ -8,7 +8,7 @@ import { linkLeadingOut } from "../links.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
-import { apply, type Change, diff, linkedFolder, type Refusal } from "./apply.js";
+import { apply, type Change, diff, linkedFolderRefusal, type Refusal } from "./apply.js";
 import { ROOT_FLAGS } from "./first-run.js";
 import { readHeader } from "./header.js";
 import { type CoverageEntry, MissingSpecifierError, plan } from "./plan.js";
@@ -96,10 +96,11 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const outDir = toRepo(outAbs);
   // Before writing, by where it really is too: a link may lead a folder out however it is spelled. One that stays in the
   // repo is taken: the layer is where it leads.
-  const leaving = leadsOut(outDir) || options.check ? undefined : linkLeadingOut(repoRoot, outDir);
-  if (leadsOut(outDir) || leaving !== undefined) {
-    const how = leaving === undefined ? "" : `: ${leaving} is a link that leads out of it, or to nothing. Put the folder in the repo, then run it again.`;
-    throw new Error(`${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}${how}`);
+  const outside = `${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}`;
+  if (leadsOut(outDir)) throw new Error(outside);
+  const leaving = options.check ? undefined : linkLeadingOut(repoRoot, outDir);
+  if (leaving !== undefined) {
+    throw new Error(`${outside}: ${leaving} is a link that leads out of it, or to nothing. Put the folder in the repo, then run it again.`);
   }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
@@ -177,12 +178,8 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   }
   const { files, coverage } = planned;
 
-  const linked = linkedFolder(outAbs, files);
-  if (linked !== undefined) {
-    throw new Error(
-      `${outDir}/${linked} is a link, and loupe generate writes only in the Product layer's own folders. Delete the link, or put a folder in its place, then run it again.`,
-    );
-  }
+  const linked = linkedFolderRefusal(outAbs, outDir, files.keys());
+  if (linked !== undefined) throw new Error(linked);
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
   const leftOut = packagesList(packages.filter((dir) => !inside.includes(dir)));

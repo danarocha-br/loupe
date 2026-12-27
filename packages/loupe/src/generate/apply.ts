@@ -34,20 +34,21 @@ export type Refusal = { file: string; why: "edited" | "foreign" };
 export type Diff = { changes: Change[]; refusals: Refusal[]; unchanged: number };
 
 /**
- * The first folder of the Product layer that `generate` works in and that is a link, relative to `outDir`. It works only
- * in the layer's own folders, wherever a link leads: it wouldn't see the files that are behind one before writing over
- * them, nor would `remove` find those it wrote there.
+ * The refusal to work in the Product layer when a folder `generate` works in is a link: one it owns, or one that holds
+ * a file of `files`. `outDir` is written as `shown`. It works only in the layer's own folders, wherever a link leads: it
+ * wouldn't see the files that are behind one before writing over them, nor would `remove` find those it wrote there.
  */
-export function linkedFolder(outDir: string, desired: ReadonlyMap<string, string>): string | undefined {
-  const folders = new Set([...OWNED_DIRS, ...[...desired.keys()].map((file) => path.posix.dirname(file))]);
+export function linkedFolderRefusal(outDir: string, shown: string, files: Iterable<string> = []): string | undefined {
+  const folders = new Set([...OWNED_DIRS, ...[...files].map((file) => path.posix.dirname(file))]);
   for (const folder of [...folders].sort(compare)) {
     const [link] = linksOnTheWay(outDir, folder);
-    if (link !== undefined) return link;
+    if (link === undefined) continue;
+    return `${shown}/${link} is a link, and loupe generate writes only in the Product layer's own folders. Delete the link, or put a folder in its place, then run it again.`;
   }
   return undefined;
 }
 
-/** Call it once `linkedFolder` finds none: it reads every folder `generate` owns. */
+/** Call it once `linkedFolderRefusal` has nothing to say: it reads every folder `generate` owns. */
 export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff {
   const changes: Change[] = [];
   const refusals: Refusal[] = [];
@@ -88,12 +89,13 @@ export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff
 
 /**
  * Writes every change, or none. New bytes are staged next to their targets first,
- * so a failed write leaves the Product layer as it was; the renames that follow
- * do not fail on a local disk in practice. What an interrupted run left staged goes before that.
+ * so a failed write leaves the Product layer as it was, but for what an interrupted
+ * run left staged, which goes first; the renames that follow do not fail on a local
+ * disk in practice.
  */
 export function apply(outDir: string, desired: ReadonlyMap<string, string>, changes: readonly Change[]): void {
   // First: one of these may have the name this run stages a file under.
-  for (const change of changes) if (change.why === "leftover") remove(outDir, change.file);
+  for (const change of changes) if (change.why === "leftover") deleteFile(outDir, change.file);
   const staged: [string, string][] = [];
   try {
     for (const change of changes) {
@@ -112,11 +114,11 @@ export function apply(outDir: string, desired: ReadonlyMap<string, string>, chan
   }
   // Deletes before renames: on a case-insensitive disk, `Badge.tsx` replacing a
   // stale `badge.tsx` is the same file, and deleting after would remove the new one.
-  for (const change of changes) if (change.why === "stale") remove(outDir, change.file);
+  for (const change of changes) if (change.action === "delete" && change.why !== "leftover") deleteFile(outDir, change.file);
   for (const [temp, target] of staged) renameSync(temp, target);
 }
 
-function remove(outDir: string, file: string): void {
+function deleteFile(outDir: string, file: string): void {
   rmSync(path.join(outDir, file));
   pruneEmptyDirs(outDir, path.posix.dirname(file));
 }

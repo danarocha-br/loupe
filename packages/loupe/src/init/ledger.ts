@@ -115,7 +115,7 @@ export function pathRefusal(root: string, ledger: Ledger, place: LayerPlace): Le
   return new LedgerError(text, "outside-repo");
 }
 
-/** The refusal to edit an app's or the root's file that a link leads out of the repo, or undefined for one that stays inside it. */
+/** The refusal to edit a touch point's file that a link leads out of the repo, or undefined for one that stays inside it. */
 export function editRefusal(root: string, file: string): string | undefined {
   if (!linksOut(root, path.join(root, file))) return undefined;
   return `${file} leads out of the repo through a link. ${ONLY_INSIDE} Put the file in the repo, then rerun.`;
