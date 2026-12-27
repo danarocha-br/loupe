@@ -95,6 +95,16 @@ describe("loupe check on a repo with no workspace", () => {
     }
   });
 
+  it("looks three folders down for one from the top, and finds a deeper one from its folder or by name", async () => {
+    const dir = "clients/acme/sites/web";
+    const root = makeRepo(inFolder(dir, { ".git/HEAD": "" }), {});
+    const fromTop = await cli(root, ["check"]);
+    expect(fromTop.code).toBe(1);
+    expect(fromTop.text).not.toContain(NOT_AT_ROOT);
+    expect((await cli(join(root, dir), ["check"])).text).toContain(NOT_AT_ROOT);
+    expect((await cli(root, ["check", "--app", dir])).text).toContain(NOT_AT_ROOT);
+  });
+
   it("refuses one below an app at the root too, from its folder or by name, and leaves the root's alone", async () => {
     const root = committedRepo(inFolder("docs"), singleApp("npm"));
     for (const [cwd, argv] of [[join(root, "docs"), []], [join(root, "docs/app"), []], [root, ["--app", "docs"]]] as [string, string[]][]) {

@@ -334,10 +334,14 @@ export function inAppBelow(root: string, dir: string): boolean {
   return dir.startsWith(root + sep) && (isNextApp(dir) || inAppBelow(root, dirname(dir)));
 }
 
-/** Whether any folder below `root` is a Next.js app. One that can't be read, such as a database's, holds none. */
-export function appBelow(root: string): boolean {
+/**
+ * Whether a folder up to `levels` below `root` is a Next.js app: `web`, `apps/web` or `clients/acme/web`. It only picks
+ * which refusal is said, so it doesn't walk a whole repo for it. One that can't be read, such as a database's, holds none.
+ */
+export function appBelow(root: string, levels = 3): boolean {
+  if (levels === 0) return false;
   try {
-    return subdirs(root).some((dir) => isNextApp(dir) || appBelow(dir));
+    return subdirs(root).some((dir) => isNextApp(dir) || appBelow(dir, levels - 1));
   } catch {
     return false;
   }

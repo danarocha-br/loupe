@@ -20,8 +20,11 @@ import {
 import { detectSetup } from "./setup.js";
 import { type Grade, type Item, STATEMENT } from "./statement.js";
 
-/** A repo (`installable` unless said) with `files` written over it, checked on Node `node`. */
-type Repo = { base?: Files; files?: Files; node?: string };
+/**
+ * A repo (`installable` unless said) with `files` written over it, checked on Node `node`. One refused before any part
+ * is graded says how that refusal starts, in `refused`.
+ */
+type Repo = { base?: Files; files?: Files; node?: string; refused?: string };
 
 type Claim = [says: string, repo: Repo, ...more: Repo[]];
 
@@ -42,6 +45,12 @@ const npmWorkspace: Files = {
 };
 /** A repo with no workspace, whose one app is at the top. */
 const single = (...of: Parameters<typeof singleApp>): Files => ({ ...singleApp(...of), ".git/HEAD": "" });
+/** One whose app is in `dir` instead, and what is said of it. */
+const below = (dir: string): Files => ({
+  ...Object.fromEntries(Object.entries(singleApp("npm")).map(([file, content]) => [`${dir}/${file}`, content])),
+  ".git/HEAD": "",
+});
+const NOT_AT_ROOT = "No workspace, and the app is not at the root.";
 const button = "export function Button() {}\n";
 const noButton: Files = { "packages/design-system/components/ui/button.tsx": null };
 /** An app whose design system comes from npm, not from the workspace. */
@@ -135,6 +144,7 @@ const ROWS: Row[] = [
         { files: { ...npmWorkspace, "package-lock.json": null, "bun.lock": "" } },
         { base: single("npm"), files: { "package-lock.json": null, "yarn.lock": "" } },
       ],
+      [" an app in a subfolder of a repo with no workspace;", { base: below("web"), refused: NOT_AT_ROOT }, { base: below("apps/web"), refused: NOT_AT_ROOT }],
       [" a single app that has something else named `loupe` at its root;", { base: single("npm"), files: { "loupe/page.tsx": "" } }],
       [
         " a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field)",
@@ -200,10 +210,13 @@ const STATED: [says: string, claims: Grade, key: Item["key"], repo: Repo, ...mor
   [" an app's own components are not tested yet).", "untested", "designSystem", { base: ownComponentsRepo }],
 ];
 
-function gradeOf({ base = installable, files = {}, node = "22.22.2" }: Repo, key: Item["key"]): Grade | undefined {
+function gradeOf({ base = installable, files = {}, node = "22.22.2", refused }: Repo, key: Item["key"]): Grade | undefined {
   const root = makeRepo(files, base);
   const found = detectSetup(root);
-  if (!("setup" in found)) throw new Error(found.refused);
+  if (!("setup" in found)) {
+    if (refused !== undefined && found.refused.startsWith(refused)) return "unsupported";
+    throw new Error(found.refused);
+  }
   return grade({ setup: found.setup, layer: { place: placeAt(root), taken: folderTaken(root) }, nodeVersion: node, mode: "full" }).items.find((i) => i.key === key)?.grade;
 }
 
