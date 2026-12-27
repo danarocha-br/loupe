@@ -2,13 +2,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isInside, isPlain, leadsOut, parseAdaptList, readAppRoot } from "../adapt-list.js";
 import { parseJsonText } from "../bom.js";
-import { componentsFolderOf, isFoundOwn, isRecordedOwn, linksOut, realFolderOf, realInside } from "../compat/setup.js";
+import { componentsFolderOf, isFoundOwn, isRecordedOwn, realFolderOf, realInside } from "../compat/setup.js";
 import { IN_APP, isAppFolder, layerFromFlags, type LayerPlace } from "../layer-place.js";
+import { linkLeadingOut } from "../links.js";
 import { extract } from "../meta/command.js";
 import { collectSources, compare, type SourceOptions } from "../meta/sources.js";
 import type { ModuleMeta } from "../meta/types.js";
-import { PRODUCT_LAYER } from "../names.js";
-import { apply, type Change, diff, type Refusal } from "./apply.js";
+import { apply, type Change, diff, linkedFolder, type Refusal } from "./apply.js";
 import { ROOT_FLAGS } from "./first-run.js";
 import { readHeader } from "./header.js";
 import { type CoverageEntry, MissingSpecifierError, plan } from "./plan.js";
@@ -94,10 +94,12 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const { root: repoRoot, layer: outAbs } = layerFromFlags(cwd, options);
   const toRepo = (absolute: string) => path.relative(repoRoot, absolute).split(path.sep).join("/");
   const outDir = toRepo(outAbs);
-  // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
-  // is `init`'s own place, where a link is taken as before.
-  if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && wouldWriteOutside(repoRoot, outAbs))) {
-    throw new Error(`${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}`);
+  // Before writing, by where it really is too: a link may lead a folder out however it is spelled. One that stays in the
+  // repo is taken: the layer is where it leads.
+  const leaving = leadsOut(outDir) || options.check ? undefined : linkLeadingOut(repoRoot, outDir);
+  if (leadsOut(outDir) || leaving !== undefined) {
+    const how = leaving === undefined ? "" : `: ${leaving} is a link that leads out of it, or to nothing. Put the folder in the repo, then run it again.`;
+    throw new Error(`${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}${how}`);
   }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
@@ -175,6 +177,12 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   }
   const { files, coverage } = planned;
 
+  const linked = linkedFolder(outAbs, files);
+  if (linked !== undefined) {
+    throw new Error(
+      `${outDir}/${linked} is a link, and loupe generate writes only in the Product layer's own folders. Delete the link, or put a folder in its place, then run it again.`,
+    );
+  }
   const { changes, refusals, unchanged } = diff(outAbs, files);
   const lines: string[] = [...notes];
   const leftOut = packagesList(packages.filter((dir) => !inside.includes(dir)));
@@ -202,19 +210,6 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   const written = changes.filter((c) => c.action === "write").length;
   lines.push(`${written} written · ${changes.length - written} deleted · ${unchanged} unchanged in ${outDir}`);
   return { ok: true, changes, refusals, unchanged, coverage, lines, leftOut };
-}
-
-/** Whether a link leads `abs`, a folder under `root` as spelled, out of it. `abs` needn't exist yet. */
-function wouldWriteOutside(root: string, abs: string): boolean {
-  let at = abs;
-  // A link to nothing is passed over: writing through it fails at the first folder. The walk ends at the top of the
-  // file system too, where a root that is spelled another way, or on a drive that isn't there, never matches.
-  while (at !== root && !existsSync(at)) {
-    const up = path.dirname(at);
-    if (up === at) return false;
-    at = up;
-  }
-  return at !== root && linksOut(root, at);
 }
 
 /** Reads modules with the checker and rebases every path on the repo root. */

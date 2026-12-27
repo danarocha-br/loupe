@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { linksOnTheWay } from "../links.js";
 import { compare } from "../meta/sources.js";
 import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./header.js";
 
@@ -32,6 +33,21 @@ export type Refusal = { file: string; why: "edited" | "foreign" };
 
 export type Diff = { changes: Change[]; refusals: Refusal[]; unchanged: number };
 
+/**
+ * The first folder of the Product layer that `generate` works in and that is a link, relative to `outDir`. It works only
+ * in the layer's own folders, wherever a link leads: it wouldn't see the files that are behind one before writing over
+ * them, nor would `remove` find those it wrote there.
+ */
+export function linkedFolder(outDir: string, desired: ReadonlyMap<string, string>): string | undefined {
+  const folders = new Set([...OWNED_DIRS, ...[...desired.keys()].map((file) => path.posix.dirname(file))]);
+  for (const folder of [...folders].sort(compare)) {
+    const [link] = linksOnTheWay(outDir, folder);
+    if (link !== undefined) return link;
+  }
+  return undefined;
+}
+
+/** Call it once `linkedFolder` finds none: it reads every folder `generate` owns. */
 export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff {
   const changes: Change[] = [];
   const refusals: Refusal[] = [];
@@ -73,9 +89,11 @@ export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff
 /**
  * Writes every change, or none. New bytes are staged next to their targets first,
  * so a failed write leaves the Product layer as it was; the renames that follow
- * do not fail on a local disk in practice.
+ * do not fail on a local disk in practice. What an interrupted run left staged goes before that.
  */
 export function apply(outDir: string, desired: ReadonlyMap<string, string>, changes: readonly Change[]): void {
+  // First: one of these may have the name this run stages a file under.
+  for (const change of changes) if (change.why === "leftover") remove(outDir, change.file);
   const staged: [string, string][] = [];
   try {
     for (const change of changes) {
@@ -83,7 +101,9 @@ export function apply(outDir: string, desired: ReadonlyMap<string, string>, chan
       const target = path.join(outDir, change.file);
       const temp = `${target}${TEMP}`;
       mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(temp, desired.get(change.file) ?? "");
+      // Whatever has the name goes, a link itself and not what it leads to, and `wx` only ever makes a new file.
+      rmSync(temp, { force: true });
+      writeFileSync(temp, desired.get(change.file) ?? "", { flag: "wx" });
       staged.push([temp, target]);
     }
   } catch (error) {
@@ -92,12 +112,13 @@ export function apply(outDir: string, desired: ReadonlyMap<string, string>, chan
   }
   // Deletes before renames: on a case-insensitive disk, `Badge.tsx` replacing a
   // stale `badge.tsx` is the same file, and deleting after would remove the new one.
-  for (const change of changes) {
-    if (change.action !== "delete") continue;
-    rmSync(path.join(outDir, change.file));
-    pruneEmptyDirs(outDir, path.dirname(change.file));
-  }
+  for (const change of changes) if (change.why === "stale") remove(outDir, change.file);
   for (const [temp, target] of staged) renameSync(temp, target);
+}
+
+function remove(outDir: string, file: string): void {
+  rmSync(path.join(outDir, file));
+  pruneEmptyDirs(outDir, path.posix.dirname(file));
 }
 
 function ownedFiles(outDir: string): string[] {

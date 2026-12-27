@@ -1,0 +1,384 @@
+// Where Loupe's commands write when a link is on the way: `generate` in the Product layer's own folders, `init` and
+// `remove` inside the repo, `meta` inside its output folder. The links are real, and what they lead to is compared whole.
+
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { APP_LEDGER, cli, commit, committedRepo, type Files, git, installedRepo, LEDGER, SINGLE_YES, singleApp, snapshot } from "./compat/repo.fixture.js";
+import { appFolderFiles } from "./init/product-layer.js";
+import { linkLeadingOut, linksOnTheWay } from "./links.js";
+import { parseMetaArgs } from "./meta/command.js";
+import { writeMeta } from "./meta/write.js";
+import type { ModuleMeta } from "./meta/types.js";
+
+const temps: string[] = [];
+afterAll(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A folder beside the repo, holding `files`. */
+function outsideFolder(files: Record<string, string> = {}): string {
+  const dir = mkdtempSync(path.join(tmpdir(), "loupe-outside-"));
+  temps.push(dir);
+  for (const [file, text] of Object.entries(files)) write(dir, file, text);
+  return dir;
+}
+
+function write(dir: string, file: string, text: string): void {
+  mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  writeFileSync(path.join(dir, file), text);
+}
+
+/** Makes `at` a link to `to`, in place of what is there. */
+function linkTo(root: string, at: string, to: string): void {
+  const link = path.join(root, at);
+  mkdirSync(path.dirname(link), { recursive: true });
+  rmSync(link, { recursive: true, force: true });
+  symlinkSync(to, link);
+}
+
+const read = (root: string, file: string) => readFileSync(path.join(root, file), "utf8");
+
+const SINGLE = ["generate", "--design-system", "components/ui", "--app", "."];
+const WORKSPACE = ["generate", "--design-system", "packages/design-system", "--app", "apps/web", "--specifier", "@repo/loupe"];
+/** The two places a Product layer is, each with the command that fills it the first time. */
+const LAYERS: [layer: string, argv: string[], base: () => string][] = [
+  ["loupe", SINGLE, () => committedRepo({}, singleApp("npm"))],
+  ["packages/loupe", WORKSPACE, () => committedRepo()],
+];
+
+/** The path of the design system's button Adapter in the layer, wherever this repo's mirrors it. */
+async function buttonAdapter(layer: string, argv: string[], base: () => string): Promise<string> {
+  const root = base();
+  expect((await cli(root, argv)).code).toBe(0);
+  const found = Object.keys(snapshot(path.join(root, layer))).find((file) => /^adapters\/ds\/.*button\.tsx$/.test(file));
+  if (found === undefined) throw new Error("no Adapter for the button");
+  return found;
+}
+
+describe.each(LAYERS)("loupe generate into %s", (layer, argv, base) => {
+  /** Refused with `link` named, with and without --check, and neither the repo nor `outside` changed. */
+  const refuses = async (root: string, link: string, outside: string) => {
+    const before = [snapshot(root), snapshot(outside)];
+    for (const flags of [[], ["--check"]]) {
+      const { code, text } = await cli(root, [...argv, ...flags]);
+      expect(text).toBe(
+        `${link} is a link, and loupe generate writes only in the Product layer's own folders. Delete the link, or put a folder in its place, then run it again.`,
+      );
+      expect(code).toBe(1);
+    }
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+  };
+
+  it.each(["adapters", "meta", "adapters/ds"])("refuses %s when it is a link out of the repo", async (folder) => {
+    const root = base();
+    const outside = outsideFolder();
+    linkTo(root, `${layer}/${folder}`, outside);
+    await refuses(root, `${layer}/${folder}`, outside);
+  });
+
+  it("refuses a linked folder that holds a file where an Adapter goes, and leaves the file", async () => {
+    const button = await buttonAdapter(layer, argv, base);
+    const root = base();
+    const outside = outsideFolder({ [path.posix.relative("adapters/ds", button)]: "// somebody's own\n" });
+    linkTo(root, `${layer}/adapters/ds`, outside);
+    await refuses(root, `${layer}/adapters/ds`, outside);
+  });
+
+  it("refuses a linked folder that holds an earlier run's files, stale ones too", async () => {
+    const root = base();
+    expect((await cli(root, argv)).code).toBe(0);
+    const outside = outsideFolder();
+    renameSync(path.join(root, layer, "meta"), path.join(outside, "meta"));
+    writeFileSync(path.join(outside, "meta/notes.loupe-tmp"), "mine\n");
+    linkTo(root, `${layer}/meta`, path.join(outside, "meta"));
+    await refuses(root, `${layer}/meta`, outside);
+  });
+
+  it("refuses a link to nothing", async () => {
+    const root = base();
+    const outside = outsideFolder();
+    linkTo(root, `${layer}/adapters`, path.join(outside, "not-there"));
+    await refuses(root, `${layer}/adapters`, outside);
+  });
+
+  // It leads somewhere `generate` doesn't look for files that aren't its own, and `remove` finds none of what is there.
+  it.each([
+    ["another folder of the repo", (root: string) => path.join(root, "elsewhere")],
+    ["another folder of the layer", (root: string) => path.join(root, layer, "elsewhere")],
+  ])("refuses a link to %s", async (_what, to) => {
+    const root = base();
+    write(to(root), "notes.txt", "mine\n");
+    linkTo(root, `${layer}/adapters/ds`, to(root));
+    await refuses(root, `${layer}/adapters/ds`, to(root));
+  });
+
+  it("never writes through a link where it stages a file", async () => {
+    const button = await buttonAdapter(layer, argv, base);
+    const root = base();
+    const outside = outsideFolder({ "a.txt": "a\n", "b.txt": "b\n" });
+    linkTo(root, `${layer}/${button}.loupe-tmp`, path.join(outside, "a.txt"));
+    linkTo(root, `${layer}/adapt-list.json.loupe-tmp`, path.join(outside, "b.txt"));
+    const before = snapshot(outside);
+    const { code, text } = await cli(root, argv);
+    expect(code, text).toBe(0);
+    expect(snapshot(outside)).toEqual(before);
+    // The run is whole: its files are files, and nothing staged is left.
+    for (const file of [button, "adapt-list.json"]) {
+      expect(lstatSync(path.join(root, layer, file)).isFile()).toBe(true);
+      expect(lstatSync(path.join(root, layer, `${file}.loupe-tmp`), { throwIfNoEntry: false })).toBeUndefined();
+    }
+    expect((await cli(root, [...argv, "--check"])).code).toBe(0);
+  });
+
+  it("puts its file in the place of a link to one, and leaves what the link led to", async () => {
+    const button = await buttonAdapter(layer, argv, base);
+    const root = base();
+    const outside = outsideFolder({ "button.tsx": "// somebody's own\n" });
+    linkTo(root, `${layer}/${button}`, path.join(outside, "button.tsx"));
+    const before = snapshot(outside);
+    expect((await cli(root, argv)).code).toBe(0);
+    expect(snapshot(outside)).toEqual(before);
+    expect(lstatSync(path.join(root, layer, button)).isFile()).toBe(true);
+  });
+
+  it("refuses the layer's own folder when it is a link out of the repo", async () => {
+    const root = base();
+    const outside = outsideFolder();
+    linkTo(root, layer, outside);
+    const { code, text } = await cli(root, argv);
+    expect(code).toBe(1);
+    expect(text).toContain(`${layer} is outside the repo at ${root}`);
+    expect(text).toContain(`${layer} is a link that leads out of it, or to nothing.`);
+    expect(snapshot(outside)).toEqual({});
+  });
+
+  it("writes where the layer's own folder leads when that is in the repo", async () => {
+    const root = base();
+    mkdirSync(path.join(root, "libs/loupe"), { recursive: true });
+    linkTo(root, layer, path.join(root, "libs/loupe"));
+    const { code, text } = await cli(root, argv);
+    expect(code, text).toBe(0);
+    expect(existsSync(path.join(root, "libs/loupe/adapt-list.json"))).toBe(true);
+    expect(lstatSync(path.join(root, layer)).isSymbolicLink()).toBe(true);
+  });
+
+  it("writes a file again though an interrupted run left it staged", async () => {
+    const button = await buttonAdapter(layer, argv, base);
+    const root = base();
+    expect((await cli(root, argv)).code).toBe(0);
+    const written = read(root, `${layer}/${button}`);
+    rmSync(path.join(root, layer, button));
+    write(root, `${layer}/${button}.loupe-tmp`, "half");
+    const { code, text } = await cli(root, argv);
+    expect(code, text).toBe(0);
+    expect(read(root, `${layer}/${button}`)).toBe(written);
+    expect(existsSync(path.join(root, layer, `${button}.loupe-tmp`))).toBe(false);
+  });
+});
+
+/** `init` in each kind of repo, with the ledger it writes. */
+const INSTALLS: [layer: string, argv: string[], ledger: string, base: Files | undefined][] = [
+  ["packages/loupe", ["init"], LEDGER, undefined],
+  ["loupe", ["init", ...SINGLE_YES], APP_LEDGER, singleApp("npm")],
+];
+
+describe.each(INSTALLS)("loupe init into %s", (layer, argv, ledger, base) => {
+  const refuses = async (root: string, outside: string, sentence: string) => {
+    commit(root, "a link");
+    const before = [snapshot(root), snapshot(outside)];
+    const { code, text } = await cli(root, argv);
+    expect(text).toContain(sentence);
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(code).toBe(1);
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+  };
+  /** In a single app, a folder that is already there is Loupe's only when it holds the `next.cjs` that `init` writes. */
+  const asLoupes = (root: string) => {
+    if (layer === "loupe") write(root, "loupe/next.cjs", appFolderFiles().get("next.cjs") ?? "");
+  };
+  const LEAVES = "is a link that leads out of the repo, or to nothing. Loupe only edits files inside it.";
+
+  it.each([
+    ["to nothing", (outside: string) => path.join(outside, "not-there")],
+    ["out of the repo", (outside: string) => outside],
+  ])("refuses the layer's folder when it is a link %s", async (_where, to) => {
+    const root = committedRepo({}, base);
+    const outside = outsideFolder();
+    linkTo(root, layer, to(outside));
+    await refuses(root, outside, `${layer} ${LEAVES}`);
+  });
+
+  it.each([
+    ["nothing", (outside: string) => path.join(outside, "not-there.json")],
+    ["a file outside the repo", (outside: string) => path.join(outside, "settings.json")],
+  ])("refuses a ledger that is a link to %s", async (_what, to) => {
+    const root = committedRepo({}, base);
+    const outside = outsideFolder({ "settings.json": '{ "untestedAccepted": [] }\n' });
+    linkTo(root, ledger, to(outside));
+    await refuses(root, outside, `${ledger} ${LEAVES}`);
+  });
+
+  it("refuses a file of the layer's that is a link to nothing", async () => {
+    const root = committedRepo({}, base);
+    const outside = outsideFolder();
+    const file = layer === "loupe" ? "mount-off.tsx" : "mount.tsx";
+    linkTo(root, `${layer}/${file}`, path.join(outside, "not-there.tsx"));
+    asLoupes(root);
+    await refuses(root, outside, `${layer}/${file} ${LEAVES}`);
+  });
+
+  it("stops at generate where one of its folders is a link, with nothing written there", async () => {
+    const root = committedRepo({}, base);
+    const outside = outsideFolder();
+    linkTo(root, `${layer}/adapters`, outside);
+    asLoupes(root);
+    commit(root, "a link");
+    const { code, text } = await cli(root, argv);
+    expect(code).toBe(1);
+    expect(text).toContain(`${layer}/adapters is a link, and loupe generate writes only in`);
+    expect(snapshot(outside)).toEqual({});
+  });
+});
+
+describe("a file loupe init edits that is a link out of the repo", () => {
+  const FILES = ["apps/web/next.config.ts", "apps/web/package.json", "biome.jsonc"];
+  /** Moves `file` out of the repo and leaves a link to it. */
+  const moveOut = (root: string, file: string): string => {
+    const outside = outsideFolder({ [path.basename(file)]: read(root, file) });
+    linkTo(root, file, path.join(outside, path.basename(file)));
+    commit(root, "link a file out");
+    return outside;
+  };
+
+  it.each(FILES)("%s stops a first install", async (file) => {
+    const root = committedRepo();
+    const outside = moveOut(root, file);
+    const before = [snapshot(root), snapshot(outside)];
+    const { code, text } = await cli(root, ["init"]);
+    expect(text).toContain(`${file} leads out of the repo through a link. Loupe only edits files inside it. Put the file in the repo, then rerun.`);
+    expect(code).toBe(1);
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+  });
+
+  it.each(FILES)("%s is left alone by a rerun with no edit to make there", async (file) => {
+    const { root } = await installedRepo();
+    const outside = moveOut(root, file);
+    const before = snapshot(outside);
+    const { code, text } = await cli(root, ["init"]);
+    expect(code, text).toBe(0);
+    expect(snapshot(outside)).toEqual(before);
+  });
+
+  it.each(FILES)("%s is left as is by loupe remove, which says so", async (file) => {
+    const { root } = await installedRepo();
+    const outside = moveOut(root, file);
+    const before = snapshot(outside);
+    const { code, text } = await cli(root, ["remove"], { install: () => 0 });
+    expect(code).toBe(1);
+    expect(text).toContain(`${file}: it leads out of the repo through a link; left as is`);
+    expect(snapshot(outside)).toEqual(before);
+  });
+
+  it("is edited where it leads when that is in the repo", async () => {
+    const root = committedRepo();
+    const config = "apps/web/next.config.ts";
+    write(root, "config/next.config.ts", read(root, config));
+    linkTo(root, config, path.join(root, "config/next.config.ts"));
+    commit(root, "link a file");
+    const { code, text } = await cli(root, ["init"]);
+    expect(code, text).toBe(0);
+    expect(read(root, "config/next.config.ts")).toContain("withLoupe");
+  });
+});
+
+describe("loupe remove in a layer with links", () => {
+  it("refuses a layer that is a link out of the repo", async () => {
+    const { root } = await installedRepo();
+    const outside = outsideFolder();
+    renameSync(path.join(root, "packages/loupe"), path.join(outside, "loupe"));
+    linkTo(root, "packages/loupe", path.join(outside, "loupe"));
+    commit(root, "link the layer out");
+    const before = [snapshot(root), snapshot(outside)];
+    const { code, text } = await cli(root, ["remove"], { install: () => 0 });
+    expect(code).toBe(1);
+    expect(text).toContain("packages/loupe is a link that leads out of the repo, or to nothing.");
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+  });
+
+  it.each([
+    ["git still lists the files that were there", false],
+    ["git lists the link", true],
+  ])("deletes nothing through a linked folder where %s", async (_when, commits) => {
+    const { root } = await installedRepo();
+    const outside = outsideFolder();
+    renameSync(path.join(root, "packages/loupe/meta"), path.join(outside, "meta"));
+    linkTo(root, "packages/loupe/meta", path.join(outside, "meta"));
+    if (commits) commit(root, "link a folder");
+    const before = snapshot(outside);
+    const { code, text } = await cli(root, ["remove", "--allow-dirty"], { install: () => 0 });
+    expect(code).toBe(1);
+    expect(text).toMatch(/✗ packages\/loupe\/meta.*: behind a link, which Loupe never makes; left as is/);
+    expect(snapshot(outside)).toEqual(before);
+    expect(git(root, "status", "--porcelain")).not.toContain("?? packages/loupe/loupe.ledger.json");
+  });
+});
+
+describe("loupe meta", () => {
+  const module = (source: string) => ({ source, files: {}, exports: {}, engine: "ts-morph" }) as unknown as ModuleMeta;
+
+  it.each(["ui", "ui/button.tsx.json"])("refuses %s when it is a link out of the output folder, before writing", (link) => {
+    const outside = outsideFolder({ "button.tsx.json": "mine\n" });
+    const out = outsideFolder();
+    linkTo(out, link, link === "ui" ? outside : path.join(outside, "button.tsx.json"));
+    const before = [snapshot(out), snapshot(outside)];
+    expect(() => writeMeta(out, [module("a.tsx"), module("ui/button.tsx")])).toThrow(
+      `${path.join(out, link)} is a link that leads out of ${out}, or to nothing. Delete it, then run it again.`,
+    );
+    expect([snapshot(out), snapshot(outside)]).toEqual(before);
+  });
+
+  it("asks for --out when the default folder is a link that leads out", () => {
+    const cwd = outsideFolder();
+    linkTo(cwd, "meta", outsideFolder());
+    const at = vi.spyOn(process, "cwd").mockReturnValue(cwd);
+    try {
+      expect(parseMetaArgs([])).toBe(
+        "meta is a link that leads out of this folder, or to nothing. Name the folder to write in with --out <dir>.",
+      );
+      expect(parseMetaArgs(["--out", "meta"])).toMatchObject({ outDir: path.join(cwd, "meta") });
+    } finally {
+      at.mockRestore();
+    }
+  });
+
+  it("writes into an output folder that is a link, and through links that stay in it", () => {
+    const real = outsideFolder();
+    mkdirSync(path.join(real, "parts"));
+    linkTo(real, "ui", "parts");
+    const at = path.join(outsideFolder(), "meta");
+    symlinkSync(real, at);
+    writeMeta(at, [module("ui/button.tsx")]);
+    expect(existsSync(path.join(real, "parts/button.tsx.json"))).toBe(true);
+  });
+});
+
+describe("the links on the way to a file", () => {
+  it("are named from the root, outermost first, up to what isn't there", () => {
+    const root = outsideFolder({ "real/inner/a.txt": "" });
+    linkTo(root, "one", "real");
+    linkTo(root, "real/two", "inner");
+    expect(linksOnTheWay(root, "one/two/a.txt")).toEqual(["one", "one/two"]);
+    expect(linksOnTheWay(root, "one/none/two")).toEqual(["one"]);
+    expect(linksOnTheWay(root, "real/inner/a.txt")).toEqual([]);
+  });
+
+  it("lead out past one that stays in", () => {
+    const root = outsideFolder({ "real/a.txt": "" });
+    linkTo(root, "one", "real");
+    linkTo(root, "real/away", outsideFolder());
+    expect(linkLeadingOut(root, "one/a.txt")).toBeUndefined();
+    expect(linkLeadingOut(root, "one/away/b.txt")).toBe("one/away");
+  });
+});
