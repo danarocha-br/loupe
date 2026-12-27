@@ -416,6 +416,11 @@ describe("the report's lines", () => {
     assert.equal(change("1.0.0(patch_hash=aaa)", "1.0.0(patch_hash=bbb)"), "1.0.0, with patch_hash aaa → bbb");
   });
 
+  it("write both versions out where they differ with nothing to pick out, never that the package is absent", () => {
+    const [was, now] = ["1.0.0(a@1.0.0)(b@1.0.0)", "1.0.0(b@1.0.0)(a@1.0.0)"];
+    assert.equal(change(was, now), `${was} → ${now}`);
+  });
+
   it("join a move between two fields, keep what else changed in it, and name the field where two lines look alike", () => {
     const at = (fields) => npmLockfile({ "packages/ui": { name: "@repo/ui", ...fields } });
     const lines = (was, now) => render(classify(at(was), at(now), NPM), "abc", { lockfile: "package-lock.json" }).slice(2, -1);

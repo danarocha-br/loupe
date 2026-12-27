@@ -389,7 +389,8 @@ function joinMoves(rows) {
 function resolvedLine(r) {
   const version = versionChange(r.was?.version, r.now?.version);
   if (r.from) return [`${r.from} → ${r.field}`, version].filter(Boolean).join(", ");
-  return version ?? specifierChange(r.was?.specifier, r.now?.specifier) ?? "absent";
+  // Versions can differ with nothing of it to pick out, as when the same peers nest otherwise: then both, as written.
+  return version ?? specifierChange(r.was?.specifier, r.now?.specifier) ?? `${r.was?.version} → ${r.now?.version}`;
 }
 
 /** What a line says of a change in a package.json. */
