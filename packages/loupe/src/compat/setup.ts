@@ -10,7 +10,6 @@ import { isAppFile, isInside, leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   appBelow,
-  inAppBelow,
   babelConfig,
   bundledReact,
   declaredRange,
@@ -20,6 +19,7 @@ import {
   devCommand,
   filesImporting,
   findRepoRoot,
+  inAppBelow,
   isDir,
   nextApps,
   nextDir,
@@ -176,12 +176,12 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
 }
 
 /**
- * With no workspace, only the app at the root can be chosen. Whether the one meant is below it: the one named, else the
- * one `from` is in, an app at the root around it or not, else any, where the root is none.
+ * Whether the app meant is below the root, where only a workspace's can be chosen: the app named, else the app `from`
+ * is in, is below it; or the root is no app, and there is one below.
  */
 function isBelowRoot(root: string, from: string, pkgs: Pkg[], named: string | undefined): boolean {
-  if (named !== undefined) return inAppBelow(root, resolve(root, named));
-  return inAppBelow(root, from) || (nextApps(pkgs).length === 0 && appBelow(root));
+  const meant = named === undefined ? from : resolve(root, named);
+  return inAppBelow(root, meant) || (nextApps(pkgs).length === 0 && appBelow(root));
 }
 
 const NOT_AT_ROOT = "No workspace, and the app is not at the root. Without a workspace, Loupe installs only into an app at the top of the repository.";

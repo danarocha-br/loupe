@@ -154,9 +154,10 @@ function listsPackages(dir: string): boolean {
   const key = lines.findIndex((line) => /^(["']?)packages\1\s*:/.test(line));
   if (key === -1) return false;
   const beside = (lines[key] ?? "").replace(/^[^:]*:\s*/, "");
-  if (beside !== "") return !/^\[\s*\]$/.test(beside);
+  if (beside !== "") return !/^(\[\s*\]|\{\s*\}|null|~)$/.test(beside);
+  // The value is on the lines below: a list, which may start at the margin, or anything indented. The next key is neither.
   const below = lines.slice(key + 1).find((line) => line !== "") ?? "";
-  return /^\s*-/.test(below);
+  return /^(\s|-)/.test(below);
 }
 
 function normalise(pattern: string): string {
@@ -323,16 +324,23 @@ export function nextApps(pkgs: Pkg[]): Pkg[] {
 }
 
 /** Whether `abs` is a Next.js app's folder. */
-const isNextApp = (abs: string) => nextApps([toPkg(abs, abs) ?? []].flat()).length > 0;
+function isNextApp(abs: string): boolean {
+  const pkg = toPkg(abs, abs);
+  return pkg !== undefined && nextApps([pkg]).length > 0;
+}
 
-/** Whether `dir` is in a Next.js app below `root`, or is one: for a repo with no workspace to list its apps. */
+/** Whether `dir` is a Next.js app below `root`, or in one. */
 export function inAppBelow(root: string, dir: string): boolean {
   return dir.startsWith(root + sep) && (isNextApp(dir) || inAppBelow(root, dirname(dir)));
 }
 
-/** Whether any folder below `root` is a Next.js app. */
+/** Whether any folder below `root` is a Next.js app. One that can't be read, such as a database's, holds none. */
 export function appBelow(root: string): boolean {
-  return subdirs(root).some((dir) => isNextApp(dir) || appBelow(dir));
+  try {
+    return subdirs(root).some((dir) => isNextApp(dir) || appBelow(dir));
+  } catch {
+    return false;
+  }
 }
 
 /** The installed `next` the app resolves, walking up `node_modules` as Node does. */

@@ -317,11 +317,11 @@ describe("a pnpm-workspace.yaml with no packages", () => {
     expect(detectPackageManager(root)).toMatchObject({ name: "pnpm" });
   });
 
-  it.each(["packages:\n", "packages: []\n", "packages: [ ] # none yet\n", "packages: # none yet\n  # - apps/*\n\nallowBuilds:\n  - sharp\n"])("is one that lists none too: %j", (yaml) => {
+  it.each(["packages:\n", "packages: []\n", "packages: [ ] # none yet\n", "packages: null\n", "packages: # none yet\n  # - apps/*\n\nallowBuilds:\n  - sharp\n"])("is one that lists none too: %j", (yaml) => {
     expect(readWorkspace(makeRepo({ "pnpm-workspace.yaml": yaml, "package.json": {} }, {}))).toEqual({ kind: "none" });
   });
 
-  it.each(["packages: [apps/*]\n", "packages: # all\n\n  # the apps\n  - apps/*\n", '"packages":\r\n- apps/*\r\n'])("is not one that lists any, however: %j", (yaml) => {
+  it.each(["packages: [apps/*]\n", 'packages:\n  ["apps/*"]\n', "packages:\n  &apps\n  - apps/*\n", "packages: # all\n\n  # the apps\n  - apps/*\n", '"packages":\r\n- apps/*\r\n'])("is not one that lists any, however: %j", (yaml) => {
     expect(readWorkspace(makeRepo({ "pnpm-workspace.yaml": yaml, "package.json": {} }, {})).kind).toBe("pnpm");
   });
 

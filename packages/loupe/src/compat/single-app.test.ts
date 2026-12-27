@@ -1,7 +1,7 @@
 // A repo with no workspace (ADR 0017): what the check says of it, where the commands look for Loupe, and the install in
 // a folder of the app. The install itself, over npm and pnpm, with and without `src/`, is in own-components.test.ts.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -107,6 +107,22 @@ describe("loupe check on a repo with no workspace", () => {
     expect(git(root, "status", "--porcelain")).toBe("");
     // The one at the root is still its own, from the top or from a folder of its.
     for (const cwd of [root, join(root, "components")]) expect((await cli(cwd, ["check"])).text).toContain("No workspace, a single app");
+  });
+
+  it("says so of an app moved below the root after its install, and reads past a folder it can't open", async () => {
+    const { root } = await installed();
+    mkdirSync(join(root, "data"));
+    chmodSync(join(root, "data"), 0);
+    for (const entry of ["app", "components", "lib", "package.json", "next.config.ts", "tsconfig.json", "components.json"]) {
+      mkdirSync(join(root, "web"), { recursive: true });
+      renameSync(join(root, entry), join(root, "web", entry));
+    }
+    for (const argv of [["check"], ["check", "--app", "."], ["doctor"]]) {
+      const { code, text } = await cli(root, argv);
+      expect(code).toBe(1);
+      expect(text, argv.join(" ")).toContain(NOT_AT_ROOT);
+    }
+    chmodSync(join(root, "data"), 0o755);
   });
 
   it("says unsupported of it in the Result, whoever named the app", async () => {
