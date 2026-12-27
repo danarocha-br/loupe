@@ -5,16 +5,16 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { main, run } from "./cli.js";
-import { commit, committedRepo, LEDGER, link } from "./compat/repo.fixture.js";
+import { commit, committedRepo, type Files, installable, LEDGER, link } from "./compat/repo.fixture.js";
 import { loupe } from "./json.fixture.js";
-import { forTerminal } from "./terminal.js";
+import { blockForTerminal, lineForTerminal } from "./terminal.js";
 
 /** Sets the clipboard (OSC 52), rings, clears the screen with a one-byte CSI, and turns the text round. */
 const HOSTILE = "\u001b]52;c;aGk=\u0007\u009b2J\u202e";
 const APP = `apps/web${HOSTILE}`;
 const SHOWN = "apps/web\\u001b]52;c;aGk=\\u0007\\u009b2J\\u202e";
-/** All that lays a line out, and nothing else a terminal acts on. */
-const ACTS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+/** All that breaks a line or that a terminal acts on: a printed line holds none of it. */
+const ACTS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
 
 /** The fixture's workspace, its app's folder and name holding `HOSTILE`. */
 function hostileRepo(): string {
@@ -90,13 +90,118 @@ describe("what the CLI prints of the checkout's names", () => {
     expect(out).toHaveLength(1);
     // Indented JSON, its own line breaks kept.
     expect(out[0]).toContain("\n  ");
-    expect(out[0]).not.toMatch(ACTS);
+    for (const line of (out[0] ?? "").split("\n")) expect(line).not.toMatch(ACTS);
     expect(JSON.parse(out[0] ?? "").details.app).toBe(APP);
     shown(err);
   });
+});
 
-  it("keeps line breaks and tabs, which lay Loupe's own lines out", () => {
-    expect(forTerminal("Usage:\n\tloupe\r\n  check")).toBe("Usage:\n\tloupe\r\n  check");
-    expect(forTerminal("a\u001b[2Kb\rc")).toBe("a\\u001b[2Kb\\u000dc");
+describe("a name with a line break in it", () => {
+  const NAME = "@repo/design\nsystem";
+  const ON_ONE_LINE = "@repo/design\\nsystem";
+  const DESIGN_SYSTEM = "packages/design-system/package.json";
+  const web = (...designSystems: string[]): Files => ({
+    "apps/web/package.json": {
+      ...(installable["apps/web/package.json"] as object),
+      dependencies: { next: "16.3.6", react: "19.2.4", ...Object.fromEntries(designSystems.map((name) => [name, "workspace:*"])) },
+    },
+  });
+  /** The fixture's workspace, its design system named `NAME`. */
+  const named = (files: Files = {}) =>
+    committedRepo({ ...web(NAME), [DESIGN_SYSTEM]: { ...(installable[DESIGN_SYSTEM] as object), name: NAME }, ...files });
+
+  const oneLineEach = (lines: readonly string[], holding = ON_ONE_LINE) => {
+    for (const line of lines) expect(line, JSON.stringify(line)).not.toMatch(ACTS);
+    expect(lines.join("\n")).toContain(holding);
+  };
+
+  it("stays on its line in every command", async () => {
+    const root = named();
+    const checked = await loupe(root, ["check"]);
+    expect(checked.code, checked.printed.join("\n")).toBe(0);
+    oneLineEach(checked.printed);
+    const installed = await loupe(root, ["init"]);
+    expect(installed.code, installed.printed.join("\n")).toBe(0);
+    oneLineEach(installed.printed);
+    link(root);
+    oneLineEach((await loupe(root, ["doctor"])).printed);
+    commit(root, "init");
+    const file = "packages/loupe/left\nhere.txt";
+    writeFileSync(path.join(root, file), "");
+    oneLineEach((await loupe(root, ["remove"], { install: () => 0 })).printed, "packages/loupe/left\\nhere.txt");
+    expect(existsSync(path.join(root, file))).toBe(true);
+  });
+
+  it("stays on its line in the text of an error", async () => {
+    const root = named();
+    const { code, printed } = await loupe(root, ["generate", "--app", "apps/my\napp"]);
+    expect(code).toBe(1);
+    expect(printed).toEqual(["Not a directory: apps/my\\napp"]);
+
+    expect((await loupe(root, ["init"])).code).toBe(0);
+    link(root);
+    const failing = async (argv: string[]) => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main(argv, {
+        out: (line) => out.push(line),
+        err: (line) => err.push(line),
+        cwd: root,
+        nodeVersion: "22.22.2",
+        build: async () => {
+          throw new Error("no such file, open 'apps/my\napp/next.config.ts'");
+        },
+      });
+      expect(code).toBe(1);
+      expect(err.at(-1)).toBe("no such file, open 'apps/my\\napp/next.config.ts'");
+      oneLineEach(err, "my\\napp");
+      return out;
+    };
+    await failing(["doctor", "--build"]);
+    const [result = "", ...more] = await failing(["doctor", "--build", "--json"]);
+    expect(more).toEqual([]);
+    expect(JSON.parse(result).outcome).toBe("failed");
+  });
+
+  it("stays on its line in a question and in the choices it lists, and answers it as it is", async () => {
+    const root = named({
+      ...web(NAME, "@repo/kit"),
+      "packages/kit/package.json": { name: "@repo/kit", dependencies: { "class-variance-authority": "^0.7.1" } },
+      "packages/kit/src/components/badge.tsx": "export function Badge() {}\n",
+    });
+    const { printed, questions, code } = await loupe(root, ["check"], { answers: ["1"] });
+    expect(code, printed.join("\n")).toBe(0);
+    expect(printed.slice(0, 3)).toEqual(["apps/web depends on several design systems. Loupe covers one:", `  1. ${ON_ONE_LINE} (packages/design-system)`, "  2. @repo/kit (packages/kit)"]);
+    expect(questions).toEqual(["Which design system should Loupe cover? (1-2)"]);
+    oneLineEach([...printed, ...questions]);
+  });
+
+  it("is a string of the JSON Result, whose own lines are kept", async () => {
+    const root = named();
+    const { out, err } = await loupe(root, ["check", "--json"]);
+    expect(out).toHaveLength(1);
+    oneLineEach((out[0] ?? "").split("\n"));
+    oneLineEach(err);
+    const { items } = JSON.parse(out[0] ?? "").details as { items: { key: string; label: string }[] };
+    expect(items.find((item) => item.key === "designSystem")?.label).toContain(NAME);
+  });
+
+  it("leaves a usage laid out as it was, after the option it refuses on one line", async () => {
+    const root = named();
+    const help = await loupe(root, ["check", "--help"]);
+    expect(help.out[0]?.split("\n").length).toBeGreaterThan(10);
+    expect(help.out[0]).not.toContain("\\n");
+    const { err } = await loupe(root, ["check", "--my\noption"]);
+    expect(err).toEqual(["Unknown option: --my\\noption", ...help.out]);
+  });
+});
+
+describe("a line and a block", () => {
+  it("escapes a line break and a tab in a line, in any spelling", () => {
+    expect(lineForTerminal("a\nb\r\nc\td\u0085e\u2028f\u2029g\u001b[2K")).toBe("a\\nb\\r\\nc\\td\\u0085e\\u2028f\\u2029g\\u001b[2K");
+  });
+
+  it("keeps a block's own line breaks, and nothing else", () => {
+    expect(blockForTerminal("Usage:\n  loupe\n\tcheck\rb\u001b[2K")).toBe("Usage:\n  loupe\n\\tcheck\\rb\\u001b[2K");
   });
 });
