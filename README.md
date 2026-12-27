@@ -33,9 +33,9 @@ Loupe 0.x supports one setup, the one it was proven on:
 
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
-> yet) or a single app with no workspace (not tested yet); TypeScript; one
-> design system kept as a workspace package with its source (shadcn on Base UI;
-> an app's own components are not tested yet).
+> yet) or a single app with no workspace; TypeScript; one design system kept as
+> a workspace package with its source (shadcn on Base UI; an app's own
+> components are not tested yet).
 
 The install starts with a compatibility check that grades each part of your
 repo as one of three results:
@@ -53,7 +53,7 @@ repo as one of three results:
 | Router | App Router | App Router and Pages Router together (Pages routes aren't covered) | Pages Router only |
 | Dev bundler | Turbopack, Next 16's default | `next dev --webpack` (`withLoupe` adds the loader as a webpack rule, proven on this repo's test app only); a Babel config, or the React Compiler; a `dev` script without `next dev` | |
 | Dev server runtime | Node 22, or Bun (`bun --bun next dev`) | other Node versions | |
-| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*` | the app at a pnpm workspace's root, its `package.json` the root's; an npm workspace whose `workspaces` cover `packages/*`; a single app at the top of a repo with no workspace, under npm or pnpm | a pnpm or npm workspace without `packages/*`; one listed where the repo's own package manager doesn't read it; yarn or bun; an app in a subfolder of a repo with no workspace; a single app that has something else named `loupe` at its root; a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field) |
+| Workspace | a pnpm workspace whose `pnpm-workspace.yaml` covers `packages/*`; a single app at the top of a repo with no workspace, under npm or pnpm | the app at a pnpm workspace's root, its `package.json` the root's; an npm workspace whose `workspaces` cover `packages/*` | a pnpm or npm workspace without `packages/*`; one listed where the repo's own package manager doesn't read it; yarn or bun; an app in a subfolder of a repo with no workspace; a single app that has something else named `loupe` at its root; a repo that doesn't say which package manager it uses (no lockfile, or two that disagree, and no `packageManager` field) |
 | Language | TypeScript (a `tsconfig.json` in the app) | | no `tsconfig.json` |
 | Design system | one workspace package the app depends on, with its `.tsx` components in its `components` folder, a `tsconfig.json` and a shadcn `components.json`, built on Base UI | shadcn on Radix (`asChild`), or on neither Base UI nor Radix; a `.tsx` workspace package using cva with no `components.json`; one with its components outside its `components` folder (as in shadcn's monorepo template); the app's own shadcn components, when it depends on no such package | none in the workspace or the app, or one installed from npm; one at the workspace root; one with no `.tsx` source, or with no `tsconfig.json` |
 
@@ -95,6 +95,8 @@ A few more things to know:
   as `create-next-app` and `shadcn init` leave it, under npm or pnpm. Loupe
   keeps its files there in a folder inside the app, `loupe/`, where a workspace
   gets a package (see [What the install changes](#what-the-install-changes)).
+  With no workspace there is no design-system package, so its design system is
+  the app's own components (above), and you still say yes to those once.
   An app in a subfolder of a repo with no workspace isn't supported.
 - **Loupe installs with the repo's own package manager**, pnpm or npm. The
   `packageManager` field in the root `package.json` says which one, and wins.

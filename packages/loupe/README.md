@@ -14,9 +14,9 @@ reference.
 
 > Loupe 0.x supports: Next.js 16.3 with the App Router and Turbopack in
 > development, on Node 22 or Bun; a pnpm workspace (an npm one is not tested
-> yet) or a single app with no workspace (not tested yet); TypeScript; one
-> design system kept as a workspace package with its source (shadcn on Base UI;
-> an app's own components are not tested yet).
+> yet) or a single app with no workspace; TypeScript; one design system kept as
+> a workspace package with its source (shadcn on Base UI; an app's own
+> components are not tested yet).
 
 The package's peer ranges are what its code needs: `next` `^16.0.0` (the loader's
 Turbopack rule needs the `development` condition, new in Next 16.0) and `react`
@@ -92,8 +92,9 @@ an upgrade there are two copies, the new one in the app's.
 
 A repo with no workspace, its one app at the top, as `create-next-app` and
 `shadcn init` leave it, gets the Product layer as a folder inside the app,
-`loupe/`, beside the Next config and never under `src/`. It isn't tested yet, so
-`init` asks for a yes. What is different there:
+`loupe/`, beside the Next config and never under `src/`. Its design system is
+the app's own components, which aren't tested yet, so `init` asks for a yes to
+those. What is different there:
 
 - **the folder has no `package.json`.** The app depends on `@danarocha/loupe`
   alone, an exact `devDependency`. The Next config imports `withLoupe` from

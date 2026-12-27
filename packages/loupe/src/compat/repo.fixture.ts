@@ -686,8 +686,8 @@ export function singleApp(packageManager: "npm" | "pnpm", src = false): Files {
   };
 }
 
-/** The untested items a single app's `init` needs a yes to. */
-export const SINGLE_YES = ["--accept-untested", "workspace,designSystem"];
+/** The untested item a single app's `init` needs a yes to: its design system is its own components. */
+export const SINGLE_YES = ["--accept-untested", "designSystem"];
 
 /** What an install leaves in a single app after `init`: Loupe, at `at`. */
 export function linkSingle(root: string, at: string = version): void {
