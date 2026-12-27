@@ -371,6 +371,11 @@ describe("what a production install gets", () => {
         "node_modules/a/node_modules/typescript": { version: "4.9.5" },
       });
     assert.deepEqual(classify(beside({ dev: true }), beside({}), NPM).production, [{ name: "typescript", versions: ["5.9.3"] }]);
+    // A development-only package that moves to production at another version is named too.
+    const only = (entry) => npmLockfile({ "node_modules/typescript": entry });
+    assert.deepEqual(classify(only({ version: "5.9.3", dev: true }), only({ version: "6.0.0" }), NPM).production, [
+      { name: "typescript", versions: ["6.0.0"] },
+    ]);
     const both = { "typescript@4.9.5": {}, "typescript@5.9.3": {} };
     const web = { dependencies: { old: "typescript@4.9.5" } };
     const c = classify(

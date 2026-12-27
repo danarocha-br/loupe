@@ -241,7 +241,8 @@ step 5 allows. Give it a 10-minute timeout; `generate` reads every component. Th
   `details.generate.refused` was changed by hand, or isn't one `generate` wrote. Each is under `packages/loupe/`,
   and `generate` writes again what it still needs, so offer the two ways above for a file there, except
   `packages/loupe/adapt-list.json`: offer to restore that one only, since a `generate` without flags reads the
-  project's folders from it. For anything else, relay what `generate` reported and help fix it, outside
+  project's folders from it. Restore it whole, as above, even when that undoes more than the hand edit, after
+  saying what else goes. For anything else, relay what `generate` reported and help fix it, outside
   `packages/loupe`. Then run `next` in order:
   its `step: loupe` is the retry, and when its `next[].args` include `--allow-dirty`, ask first, since what `init`
   wrote isn't committed.

@@ -149,6 +149,8 @@ describe("the upgrade skill", () => {
     assert.ok(cliSource().includes('const fix = file === "adapt-list.json"\n    ? "edited by hand since loupe generate wrote it. Restore it with git"'));
     const failed = text.slice(text.indexOf("`outcome: generate-failed`"), text.indexOf("## 8."));
     assert.ok(failed.includes("except `packages/loupe/adapt-list.json`: offer to restore that one only"));
+    // Neither of the other ways is open to it, so a restore that undoes more is still the whole file.
+    assert.ok(failed.includes("Restore it whole, as above, even when that undoes more than the hand edit, after saying what else goes."));
   });
 
   it("points only at steps that exist, in itself and in the install skill", () => {
