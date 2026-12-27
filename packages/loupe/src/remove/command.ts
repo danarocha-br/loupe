@@ -26,7 +26,7 @@ import {
 } from "../init/ledger.js";
 import type { Change, Role, TouchPoint, TouchPointId } from "../init/touch-points.js";
 import { touchPoints } from "../init/touch-points/list.js";
-import { type LayerPlace, placeAt } from "../layer-place.js";
+import { hasLedger, type LayerPlace, placeAt } from "../layer-place.js";
 import { type Command, type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 import { packageManagerRefusal } from "../package-manager/refusal.js";
 import {
@@ -141,7 +141,7 @@ export async function runRemove(options: RemoveOptions, io: RemoveIo): Promise<R
   } catch (error) {
     return refusedLedger(error);
   }
-  if (!existsSync(path.join(root, place.ledger))) {
+  if (!hasLedger(root, place)) {
     io.out(`Nothing to remove: there is no ${place.ledger}, so loupe init hasn't run here.`);
     return end(0, { outcome: "ok" });
   }

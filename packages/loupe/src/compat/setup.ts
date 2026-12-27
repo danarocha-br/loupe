@@ -10,6 +10,7 @@ import { isAppFile, isInside, leadsOut } from "../adapt-list.js";
 import { sourceFiles as generatedFrom } from "../meta/sources.js";
 import {
   appBelow,
+  inAppBelow,
   babelConfig,
   bundledReact,
   declaredRange,
@@ -155,9 +156,8 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
   const workspace = readWorkspace(root);
   const pkgs = workspacePackages(root, workspace);
 
+  if (workspace.kind === "none" && isBelowRoot(root, from, pkgs, choice.app)) return { refused: NOT_AT_ROOT, root };
   const app = chooseApp(root, from, pkgs, choice.app);
-  // With no workspace only the root is looked at, so an app below it is said to be there rather than not found.
-  if ("refused" in app && workspace.kind === "none" && nextApps(pkgs).length === 0 && appBelow(root)) return { refused: NOT_AT_ROOT, root };
   if ("refused" in app) return { ...app, root };
   const designSystem = choice.appOnly ? { chosen: undefined } : chooseDesignSystem(root, app.chosen, pkgs, choice.designSystem);
   if ("refused" in designSystem) return { ...designSystem, root, app: app.chosen.dir };
@@ -173,6 +173,15 @@ export function detectSetup(cwd: string, choice: SetupChoice = {}): Detection {
       uncounted: choice.appOnly || designSystem.chosen ? [] : uncountedPackages(root, app.chosen, pkgs),
     },
   };
+}
+
+/**
+ * With no workspace, only the app at the root can be chosen. Whether the one meant is below it: the one named, else the
+ * one `from` is in, an app at the root around it or not, else any, where the root is none.
+ */
+function isBelowRoot(root: string, from: string, pkgs: Pkg[], named: string | undefined): boolean {
+  if (named !== undefined) return inAppBelow(root, resolve(root, named));
+  return inAppBelow(root, from) || (nextApps(pkgs).length === 0 && appBelow(root));
 }
 
 const NOT_AT_ROOT = "No workspace, and the app is not at the root. Without a workspace, Loupe installs only into an app at the top of the repository.";

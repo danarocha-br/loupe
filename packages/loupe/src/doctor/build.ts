@@ -104,7 +104,7 @@ export function scanBuild(dotNext: string, place: LayerPlace): BuildScan {
   if (!existsSync(serverFilesPath)) return { found: false, files: 0, hits, mountPath: false, serverFiles: [] };
 
   const needles = BUILD_NEEDLES.map((n) => [n, Buffer.from(n)] as const);
-  const inFolder = place.name === null;
+  const inFolder = place.kind === "folder";
   let mountPath = false;
   let files = 0;
   const walk = (relative: string) => {

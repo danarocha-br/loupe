@@ -3,20 +3,19 @@
 //
 // What is installed decides: a command looks for the ledger at both places, and the one found is where Loupe is, so an
 // install outlives the shape of the repo it was made in. The repo's shape decides only where there is none, as for a
-// fresh `init`. Two are refused. Nothing records the place: the ledger's own path says it.
+// fresh `init`; the check's yes alone, kept in a ledger before any `init`, is none. Two are refused. Nothing records the
+// place: the ledger's own path says it.
 
 import { existsSync, lstatSync, readdirSync, readFileSync, type Stats } from "node:fs";
 import path from "node:path";
 import { findRepoRoot, readWorkspace, type Workspace } from "./compat/repo.js";
 import { APP_FOLDER, APP_FOLDER_LEDGER_PATH, LEDGER_PATH, NPM_PACKAGE, PRODUCT_LAYER } from "./names.js";
 
-export type LayerPlace = {
+export type LayerPlace = (PackagePlace | FolderPlace) & {
   /** Repo-relative, POSIX. A single app is at the repo's root, so its folder is too. */
   path: string;
   /** The ledger, in it. */
   ledger: string;
-  /** The package's name; `null` for a folder, which is none. */
-  name: string | null;
   /** The path as a sentence names it: a folder in the app ends in `/`. */
   shown: string;
   /** The heading `init` and `remove` print over what they do to it. */
@@ -29,8 +28,13 @@ export type LayerPlace = {
   mountModule: string;
 };
 
+type PackagePlace = { kind: "package"; name: string };
+/** No package, so it has no name. */
+type FolderPlace = { kind: "folder"; name?: undefined };
+
 /** A package of the workspace, which the app depends on. */
 export const IN_PACKAGE: LayerPlace = {
+  kind: "package",
   path: PRODUCT_LAYER.path,
   ledger: LEDGER_PATH,
   name: PRODUCT_LAYER.name,
@@ -43,9 +47,9 @@ export const IN_PACKAGE: LayerPlace = {
 
 /** A folder in the app, beside its Next config. `.cjs` is the one spelling every flavour of config can load. */
 export const IN_APP: LayerPlace = {
+  kind: "folder",
   path: APP_FOLDER.path,
   ledger: APP_FOLDER_LEDGER_PATH,
-  name: null,
   shown: `${APP_FOLDER.path}/`,
   title: `Product layer ${APP_FOLDER.path}/ (a folder in the app)`,
   specifier: APP_FOLDER.alias,
@@ -70,9 +74,8 @@ export function placeFor(workspace: Workspace): LayerPlace {
 
 /** Where Loupe is in the repo at `root`, else where a fresh `init` would put it. Throws a `LedgerError` for two ledgers. */
 export function placeAt(root: string): LayerPlace {
-  const inPackage = existsSync(path.join(root, IN_PACKAGE.ledger));
-  // Loupe makes a folder there, never a link, so what a link leads to is not Loupe's to read or write.
-  const inApp = lstat(path.join(root, IN_APP.path))?.isDirectory() === true && existsSync(path.join(root, IN_APP.ledger));
+  const inPackage = isInstalled(root, IN_PACKAGE);
+  const inApp = isInstalled(root, IN_APP);
   if (inPackage && inApp) {
     throw new LedgerError(
       `Loupe is recorded in two places, ${IN_PACKAGE.shown} and ${IN_APP.shown}. Remove one of them before running this again.`,
@@ -80,6 +83,28 @@ export function placeAt(root: string): LayerPlace {
   }
   if (inPackage) return IN_PACKAGE;
   return inApp ? IN_APP : placeFor(readWorkspace(root));
+}
+
+/**
+ * Whether there is a ledger at `place`. Loupe makes a folder in the app, never a link, so what a link there leads to is
+ * not Loupe's to read or write.
+ */
+export function hasLedger(root: string, place: LayerPlace): boolean {
+  if (place.kind === "folder" && lstat(path.join(root, place.path))?.isDirectory() !== true) return false;
+  return existsSync(path.join(root, place.ledger));
+}
+
+/** Whether the ledger at `place` is an install's: any but one that holds the check's yes and nothing of `init`'s. */
+function isInstalled(root: string, place: LayerPlace): boolean {
+  if (!hasLedger(root, place)) return false;
+  try {
+    const ledger: unknown = JSON.parse(readFileSync(path.join(root, place.ledger), "utf8"));
+    if (typeof ledger !== "object" || ledger === null || !("untestedAccepted" in ledger)) return true;
+    return ["loupe", "productLayer", "touchPoints", "files"].some((field) => field in ledger);
+  } catch {
+    // Unreadable, so nobody can say it isn't one: `readLedger` refuses it.
+    return true;
+  }
 }
 
 /** `placeAt`, for what only words or a printed command hang on: two ledgers, which every command refuses, leave it to the repo's shape. */
@@ -109,7 +134,7 @@ export function folderTaken(root: string): boolean {
   const there = lstat(folder);
   if (there === undefined) return false;
   if (!there.isDirectory()) return true;
-  if (existsSync(path.join(root, IN_APP.ledger)) || readdirSync(folder).length === 0) return false;
+  if (hasLedger(root, IN_APP) || readdirSync(folder).length === 0) return false;
   const next = path.join(root, IN_APP.nextEntry);
   return !(lstat(next)?.isFile() === true && readFileSync(next, "utf8").includes(FOLDER_NOTE));
 }

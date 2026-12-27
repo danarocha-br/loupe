@@ -308,7 +308,7 @@ function gradeWorkspace({ workspace, packageManager, app }: Pick<Setup, "workspa
   const key = "workspace";
   const { kind } = workspace;
   const refusal = packageManagerRefusal(packageManager);
-  const inFolder = layer.place === IN_APP;
+  const inFolder = layer.place.kind === "folder";
   const noWorkspaceFor = kind === "none" && !inFolder;
   // Both at once where the package has no workspace either, so fixing the one doesn't only lead to the other.
   if (refusal) return { key, grade: "unsupported", seen: kind, ...refusal, detail: noWorkspaceFor ? `${refusal.detail} ${NEEDS_WORKSPACE}` : refusal.detail };

@@ -244,7 +244,8 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     return true;
   };
   const check = await checkCompatibility({
-    cwd: root,
+    // With no workspace the folder it runs in can be an app Loupe can't install into, under one at the root that it can.
+    cwd: place.kind === "folder" ? io.cwd : root,
     app: knownApp,
     designSystem: options.designSystem,
     acceptUntested: options.acceptUntested,
@@ -275,7 +276,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   run.ledger.formatVersion ??= LEDGER_FORMAT_VERSION;
   // A first install records its version up front; an upgrade moves it last (Run.finish).
   run.ledger.loupe ??= { package: NPM_PACKAGE, version };
-  run.ledger.productLayer = { app, ...(place.name === null ? {} : { name: place.name }), path: place.path };
+  run.ledger.productLayer = { app, ...(place.kind === "folder" ? {} : { name: place.name }), path: place.path };
   const points = touchPoints({ ...setup, place, version, workspaceProtocol: protocol });
 
   if (options.adopt) {
@@ -285,7 +286,7 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
   } else {
     io.out(place.title);
     const files =
-      place.name === null
+      place.kind === "folder"
         ? appFolderFiles()
         : productLayerFiles({ version, designSystem: designSystem.name, workspaceProtocol: protocol, react, next });
     for (const [file, content] of files) run.productFile(file, content);
@@ -631,7 +632,7 @@ class Run {
   private printLinkStep(): void {
     if (!this.dependenciesChanged && !this.layerPackageJsonChanged) return;
     // The app depends on the package, which an install links, or in a single app on Loupe alone.
-    const does = this.place.name === null ? `install ${NPM_PACKAGE}` : `link ${this.place.name}`;
+    const does = this.place.kind === "folder" ? `install ${NPM_PACKAGE}` : `link ${this.place.name}`;
     this.io.out(`Next: run ${commandText(this.packageManager.install())} to ${does}. Loupe never writes the lockfile.`);
   }
 
@@ -686,7 +687,7 @@ class Run {
     if (this.wrote) io.out(`Recorded in ${this.place.ledger}.`);
     if (upgraded) io.out(`Upgraded from Loupe ${upgrade.from} to ${upgrade.to}.`);
     // A single app's folder pins nothing: the app's own bump was installed before this run.
-    const layerToInstall = upgraded && this.place.name !== null;
+    const layerToInstall = upgraded && this.place.kind === "package";
     if (layerToInstall) {
       // The layer's package.json pins the new version, and nothing installs it: until an install
       // runs, the layer keeps resolving the old Loupe and a frozen-lockfile install fails. A rerun after

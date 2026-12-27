@@ -32,7 +32,7 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
     file,
     applyByHand(text) {
       // Only a single app's step has the CommonJS form yet: what a workspace install prints stays as it was (PER-531).
-      const required = place.name === null && text !== undefined && isCommonJs(file, text);
+      const required = place.kind === "folder" && text !== undefined && isCommonJs(file, text);
       return [
         `In ${file}, import withLoupe:`,
         `  ${required ? `const { withLoupe } = require("${nextEntry}");` : nextImport}`,
@@ -40,7 +40,7 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
         `  ${required ? "module.exports =" : "export default"} withLoupe(<your config>);`,
       ];
     },
-    revertByHand: "remove the withLoupe import and unwrap the default export: withLoupe(<your config>) becomes <your config>",
+    revertByHand: `remove the withLoupe import and unwrap the ${place.kind === "folder" ? "exported config" : "default export"}: withLoupe(<your config>) becomes <your config>`,
     find(text) {
       const sf = parse(file, text);
       const imp = findImport(sf, "withLoupe", nextEntry);

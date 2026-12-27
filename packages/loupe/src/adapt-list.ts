@@ -156,8 +156,9 @@ export function readAppRoot(written: string): string | undefined {
  * Whether repo-relative file `path` is app `root`'s own. An app below the repo root owns every file inside it, as it
  * always has. An app at the repo root, `""`, owns only its own package's: none in a `node_modules`, a dot folder or a
  * folder with a package.json of its own, which `isPackage` says of a repo-relative folder. So it holds
- * neither the Product layer nor another workspace package, a design system's among them, and `generate` reads it the
- * same way (`sourceFiles`' `ownPackageOnly`). A design system that is the app's own folder, it does hold.
+ * no other workspace package, a design system's or the Product layer's among them, and `generate` reads it the
+ * same way (`sourceFiles`' `ownPackageOnly`). A single app's Product layer is a folder with no package.json, so
+ * whoever asks leaves that one out first. A design system that is the app's own folder, it does hold.
  */
 export function isAppFile(path: string, root: string, isPackage: (dir: string) => boolean): boolean {
   if (root !== "") return isInside(path, root);

@@ -152,8 +152,9 @@ function withAdapters(app) {
 };
 
 /**
- * The module the app's Next config imports: CommonJS, which Next's config loads by `require` and by `import` alike. It checks the phase before it loads
- * Loupe, whose own `withLoupe` checks it again, so every other phase requires nothing of it, and starts without it.
+ * The module the app's Next config imports: CommonJS, which Next's config loads by `require` and by `import` alike. It
+ * checks the phase before it loads Loupe, whose own `withLoupe` checks it again, so every other phase requires nothing
+ * of it, and starts without it.
  *
  * Under `next dev` with Loupe missing, the layout still imports the mount, so its module is swapped for the empty one
  * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: its

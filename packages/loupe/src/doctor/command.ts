@@ -541,7 +541,7 @@ function resolution(
       layerAbs,
       layerJson ? dependencyNames(layerJson).sort(compare) : [],
     ],
-    [app, path.join(root, app), [NPM_PACKAGE, ...(place.name === null ? [] : [place.name])].sort(compare)],
+    [app, path.join(root, app), [NPM_PACKAGE, ...(place.kind === "folder" ? [] : [place.name])].sort(compare)],
   ];
   for (const [label, dir, names] of needs) {
     if (names.length === 0) continue;
@@ -551,7 +551,7 @@ function resolution(
   }
 
   // Only where the app finds the layer at all: a missing one is reported above.
-  const found = place.name === null ? isFile(path.join(root, app, place.nextEntry)) : packageDir(path.join(root, app), place.name) !== undefined;
+  const found = place.kind === "folder" ? isFile(path.join(root, app, place.nextEntry)) : packageDir(path.join(root, app), place.name) !== undefined;
   if (nextConfig !== null && found) {
     const { how, resolves } = configImport(path.join(root, nextConfig), place.nextEntry);
     if (resolves) report.ok(`${nextConfig} resolves ${place.nextEntry}, loaded as ${how}`);

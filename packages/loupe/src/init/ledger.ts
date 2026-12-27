@@ -13,7 +13,7 @@ import path from "node:path";
 import { linksOut, type SetupFiles } from "../compat/setup.js";
 import { readHeader } from "../generate/header.js";
 import { compare } from "../meta/sources.js";
-import { LedgerError, type LayerPlace } from "../layer-place.js";
+import { hasLedger, LedgerError, type LayerPlace } from "../layer-place.js";
 import { sortedKeys } from "../sorted-keys.js";
 import { fileHash, sha256 } from "./syntax.js";
 import type { Found, TouchPoint, TouchPointId } from "./touch-points.js";
@@ -51,7 +51,7 @@ export type Ledger = {
 
 export function readLedger(root: string, place: LayerPlace): Ledger {
   const file = path.join(root, place.ledger);
-  if (!existsSync(file)) return {};
+  if (!hasLedger(root, place)) return {};
   let ledger: unknown;
   try {
     ledger = JSON.parse(readFileSync(file, "utf8"));

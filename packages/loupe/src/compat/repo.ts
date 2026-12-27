@@ -146,11 +146,17 @@ function pnpmWorkspaceFile(dir: string): string | undefined {
 }
 
 /**
- * Whether `dir`'s `pnpm-workspace.yaml` makes it a workspace: it has a `packages` key, whatever that lists. pnpm 11
- * writes the file into a single app too, with its own settings alone.
+ * Whether `dir`'s `pnpm-workspace.yaml` makes it a workspace: its `packages` key lists something, whatever that is.
+ * pnpm 11 writes the file into a single app too, with its own settings alone.
  */
 function listsPackages(dir: string): boolean {
-  return /^(["']?)packages\1\s*:/m.test(pnpmWorkspaceFile(dir) ?? "");
+  const lines = (pnpmWorkspaceFile(dir) ?? "").split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*/, "").trimEnd());
+  const key = lines.findIndex((line) => /^(["']?)packages\1\s*:/.test(line));
+  if (key === -1) return false;
+  const beside = (lines[key] ?? "").replace(/^[^:]*:\s*/, "");
+  if (beside !== "") return !/^\[\s*\]$/.test(beside);
+  const below = lines.slice(key + 1).find((line) => line !== "") ?? "";
+  return /^\s*-/.test(below);
 }
 
 function normalise(pattern: string): string {
@@ -316,10 +322,17 @@ export function nextApps(pkgs: Pkg[]): Pkg[] {
   });
 }
 
-/** Whether a folder up to two below `root` is a Next.js app, `web` or `apps/web`: for a repo with no workspace to list its apps. */
+/** Whether `abs` is a Next.js app's folder. */
+const isNextApp = (abs: string) => nextApps([toPkg(abs, abs) ?? []].flat()).length > 0;
+
+/** Whether `dir` is in a Next.js app below `root`, or is one: for a repo with no workspace to list its apps. */
+export function inAppBelow(root: string, dir: string): boolean {
+  return dir.startsWith(root + sep) && (isNextApp(dir) || inAppBelow(root, dirname(dir)));
+}
+
+/** Whether any folder below `root` is a Next.js app. */
 export function appBelow(root: string): boolean {
-  const below = subdirs(root);
-  return nextApps([...below, ...below.flatMap(subdirs)].flatMap((dir) => toPkg(root, dir) ?? [])).length > 0;
+  return subdirs(root).some((dir) => isNextApp(dir) || appBelow(dir));
 }
 
 /** The installed `next` the app resolves, walking up `node_modules` as Node does. */

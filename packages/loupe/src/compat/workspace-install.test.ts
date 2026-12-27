@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { version } from "../version.js";
 import { cli, commit, committedRepo, git, link, mjsConfigRepo, snapshot } from "./repo.fixture.js";
+import { linkHoisted, turborepo } from "./turborepo.fixture.js";
 
 it("writes and prints for a workspace what it did before there were single apps", async () => {
   const out: string[] = [];
@@ -36,9 +37,23 @@ it("writes and prints for a workspace what it did before there were single apps"
   git(root, "checkout", "-q", "--", ".");
   await run(root, "remove");
 
+  // npm's, whose design system is a package too, and the Result.
+  const npm = turborepo();
+  const yes = ["--app", "apps/web", "--accept-untested", "workspace,designSystem"];
+  await run(npm, "check", "--app", "apps/web");
+  await run(npm, "init", ...yes, "--json");
+  git(npm, "add", "-A");
+  say("what init changed", git(npm, "diff", "--cached", "--name-status"));
+  linkHoisted(npm);
+  commit(npm, "init");
+  await run(npm, "init", ...yes);
+  await run(npm, "doctor", "--json");
+  await run(npm, "remove");
+
   // The step printed for a config init doesn't edit.
   await run(committedRepo({}, mjsConfigRepo), "init");
 
-  const text = out.join("\n").replaceAll(version, "<version>");
+  // A release changes the version, and with it the hash of each file that holds it. The files are here in full.
+  const text = out.join("\n").replaceAll(version, "<version>").replaceAll(/\b[0-9a-f]{64}\b/g, "<sha256>");
   await expect(text).toMatchFileSnapshot("./workspace-install.golden.txt");
 }, 60_000);

@@ -2,7 +2,7 @@ import { relative, resolve } from "node:path";
 import { NOTHING_WRITTEN } from "../dirty-tree.js";
 import { grade, type Grading } from "./grade.js";
 import { isAccepted, LedgerError, readLedger, recordAccepted } from "../init/ledger.js";
-import { folderTaken, IN_APP, type LayerPlace, placeAt } from "../layer-place.js";
+import { folderTaken, type LayerPlace, placeAt } from "../layer-place.js";
 import { repoRootOrHere } from "./repo.js";
 import {
   type AppCandidate,
@@ -235,7 +235,13 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     return { ok: false, root, app: appDir, setup, stopped: { by: "unusable-ledger" } };
   }
 
-  const layer = { place, taken: place === IN_APP && folderTaken(root) };
+  // The folder is the app's at the root, and another app's Next config wouldn't find it.
+  if (place.kind === "folder" && appDir !== ".") {
+    io.err(`Loupe is installed in ${place.shown}, for the app at the root. Run loupe remove before installing it into ${appDir}.`);
+    return { ...refuse(io, root, appDir, opts.mode, "unsupported"), setup };
+  }
+
+  const layer = { place, taken: place.kind === "folder" && folderTaken(root) };
   const grading = grade({ setup, layer, nodeVersion: opts.nodeVersion, mode: opts.mode === "versions" ? "versions" : "full" });
   const { items, react } = grading;
   const accepted = (i: Item) => isAccepted(ledger, { app: appDir, item: i.key, seen: i.seen });

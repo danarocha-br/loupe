@@ -24,7 +24,7 @@ const LOUPE_ALONE = [LOUPE] as const;
 export type Wanted = { version: string; workspaceRange: string };
 
 export function packageJson(file: string, place: LayerPlace, wanted: Wanted): TouchPoint {
-  return place.name === null ? loupeAlone(file, wanted.version) : layerAndLoupe(file, wanted);
+  return place.kind === "folder" ? loupeAlone(file, wanted.version) : layerAndLoupe(file, wanted);
 }
 
 /** A single app's: one devDependency. No Loupe has written another form of it. */

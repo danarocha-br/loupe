@@ -2,6 +2,7 @@
 // a folder of the app. The install itself, over npm and pnpm, with and without `src/`, is in own-components.test.ts.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resultJson } from "../json.fixture.js";
@@ -81,7 +82,7 @@ describe("loupe check on a repo with no workspace", () => {
     expect(text).not.toContain("needs a pnpm or npm workspace");
   });
 
-  it.each(["web", "apps/web"])("refuses an app in %s, from the top and from the app's folder", async (dir) => {
+  it.each(["web", "apps/web", "clients/acme/web"])("refuses an app in %s, from the top and from the app's folder", async (dir) => {
     for (const files of [inFolder(dir, { ".git/HEAD": "" }), inFolder(dir, { ".git/HEAD": "", "package.json": { name: "root", private: true }, "package-lock.json": "{}" })]) {
       const root = makeRepo(files, {});
       const before = snapshot(root);
@@ -92,6 +93,20 @@ describe("loupe check on a repo with no workspace", () => {
       }
       expect(snapshot(root)).toEqual(before);
     }
+  });
+
+  it("refuses one below an app at the root too, from its folder or by name, and leaves the root's alone", async () => {
+    const root = committedRepo(inFolder("docs"), singleApp("npm"));
+    for (const [cwd, argv] of [[join(root, "docs"), []], [join(root, "docs/app"), []], [root, ["--app", "docs"]]] as [string, string[]][]) {
+      for (const command of ["check", "init"]) {
+        const { code, text } = await cli(cwd, [command, ...argv, ...SINGLE_YES]);
+        expect(code, text).toBe(1);
+        expect(text).toContain(NOT_AT_ROOT);
+      }
+    }
+    expect(git(root, "status", "--porcelain")).toBe("");
+    // The one at the root is still its own, from the top or from a folder of its.
+    for (const cwd of [root, join(root, "components")]) expect((await cli(cwd, ["check"])).text).toContain("No workspace, a single app");
   });
 
   it("says unsupported of it in the Result, whoever named the app", async () => {
@@ -275,6 +290,53 @@ describe("where the commands find Loupe", () => {
     expect(JSON.parse(read(root, "package.json")).devDependencies).not.toHaveProperty("@danarocha/loupe");
   });
 
+  it("is not where only the check's yes is: the repo's shape still says", async () => {
+    const root = committedRepo({}, singleApp("pnpm"));
+    expect((await cli(root, ["check", "--accept-untested", "workspace,designSystem"])).text).toContain("Recorded your yes in loupe/loupe.ledger.json.");
+    write(root, "pnpm-workspace.yaml", "packages:\n  - packages/*\n");
+    commit(root, "a workspace");
+    const init = await cli(root, ["init", ...SINGLE_YES]);
+    expect(init.code, init.text).toBe(0);
+    expect(init.text).toContain("Product layer packages/loupe (@repo/loupe)");
+    expect(existsSync(join(root, "loupe/next.cjs"))).toBe(false);
+    // Two files, one install: the yes left behind stops nothing.
+    commit(root, "init");
+    expect((await cli(root, ["doctor"])).text).toContain("Product layer packages/loupe");
+  });
+
+  it("is the root app's alone: another app of what has become a workspace is refused", async () => {
+    const { root } = await installed({}, singleApp("pnpm"));
+    write(root, "pnpm-workspace.yaml", "packages:\n  - apps/*\n  - packages/*\n");
+    for (const [file, text] of Object.entries(inFolder("apps/web"))) if (typeof text === "string") write(root, file, text);
+    write(root, "apps/web/package.json", read(root, "package.json").replace('"@danarocha/loupe"', '"left-pad"'));
+    commit(root, "a second app");
+    const { code, text } = await cli(root, ["init", "--app", "apps/web", ...SINGLE_YES]);
+    expect(code).toBe(1);
+    expect(text).toContain("Loupe is installed in loupe/, for the app at the root. Run loupe remove before installing it into apps/web.");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("is never behind a link, whatever ledger it leads to", async () => {
+    const root = committedRepo({ "elsewhere/loupe.ledger.json": '{ "loupe": { "version": "0.1.1" } }' }, singleApp("npm"));
+    symlinkSync("elsewhere", join(root, "loupe"));
+    commit(root, "a link");
+    const removed = await cli(root, ["remove"], { install: () => 0 });
+    expect(removed.code).toBe(0);
+    expect(removed.text).toContain("Nothing to remove: there is no loupe/loupe.ledger.json");
+    const init = await cli(root, ["init", ...SINGLE_YES]);
+    expect(init.code).toBe(1);
+    expect(init.text).toContain("loupe/ is already there");
+    expect(git(root, "status", "--porcelain")).toBe("");
+  });
+
+  it("names the folder when a link leads it out of the repo, with no --out given", async () => {
+    const root = committedRepo({}, singleApp("npm"));
+    symlinkSync(tmpdir(), join(root, "loupe"));
+    const { code, text } = await cli(root, ["generate", "--design-system", "components/ui", "--app", "."]);
+    expect(code).toBe(1);
+    expect(text).toMatch(/^loupe is outside the repo at /m);
+  });
+
   it("is neither of two ledgers: every command that reads one refuses", async () => {
     const { root } = await installed();
     write(root, LEDGER, read(root, APP_LEDGER));
@@ -403,6 +465,7 @@ describe("loupe remove in a single app", () => {
 
     const { root, code, text } = await removing("next.config.js", 'const { withLoupe } = require("./loupe/next.cjs");\n\nmodule.exports = withLoupe({});\n');
     expect(code).toBe(1);
+    expect(text).toContain("remove the withLoupe import and unwrap the exported config: withLoupe(<your config>) becomes <your config>");
     expect(text).toContain("next.config.js still imports Loupe, so they stay and the app still builds.");
     expect(existsSync(join(root, "loupe/next.cjs"))).toBe(true);
     expect(JSON.parse(read(root, "package.json")).devDependencies).toHaveProperty("@danarocha/loupe");

@@ -29,7 +29,7 @@ export type GenerateOptions = {
   specifier?: string;
   /**
    * Repo root; when omitted, the root `withLoupe`'s loader reads every path from, found by
-   * the one rule they share (`repoRootAbove`): the nearest `pnpm-workspace.yaml`, else the nearest
+   * the one rule they share (`repoRootAbove`): the nearest `pnpm-workspace.yaml` that lists packages, else the nearest
    * package.json `workspaces`, else the nearest directory holding `.git`.
    */
   root?: string;
@@ -59,7 +59,7 @@ Options:
   --design-system <dir>   design-system package root, or the app's own components folder
                           (default: from adapt-list.json)
   --app <dir>             app root (default: from adapt-list.json)
-  --specifier <name>      import specifier of the Product layer (default: ${place.name === null ? place.specifier : "its package.json name"})
+  --specifier <name>      import specifier of the Product layer (default: ${place.kind === "folder" ? place.specifier : "its package.json name"})
   --root <dir>            repo root (default: the nearest pnpm-workspace.yaml, else the nearest
                           package.json with workspaces, else the nearest directory holding .git)
   --check                 write nothing; exit 1 when output would change or a file was edited
@@ -97,7 +97,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   // Before writing, by where it really is too: a link may lead a folder out however it is spelled. The default layer
   // is `init`'s own place, where a link is taken as before.
   if (leadsOut(outDir) || (!options.check && outDir !== PRODUCT_LAYER.path && wouldWriteOutside(repoRoot, outAbs))) {
-    throw new Error(`--out ${options.out} is outside the repo at ${repoRoot}`);
+    throw new Error(`${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}`);
   }
 
   // A hand-edited adapt-list.json is refused before its roots are believed.
