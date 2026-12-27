@@ -103,6 +103,7 @@ describe("an app's own components folder", () => {
     ["a folder of another name", { ...aliases({ ui: "@/design/kit" }), "apps/web/design/kit/button.tsx": button }, "apps/web/design/kit"],
     ["src, through paths", { ...paths({ "@/*": ["./src/*"] }), "apps/web/src/components/ui/button.tsx": button }, "apps/web/src/components/ui"],
     ["the first of several paths that holds a component", paths({ "@/*": ["./src/*", "./*", "../../../shared/*"] }), UI],
+    ["a fallback after a path that leads out of the repo", paths({ "@/*": ["../../../shared/*", "./*"] }), UI],
     ["a path, which no import alias is", aliases({ ui: "./components/ui" }), UI],
   ])("is read from %s", (_, files, dir) => {
     expect(designSystemOf(files)).toMatchObject({ dir, components: dir });
@@ -154,6 +155,15 @@ describe("an app's own components folder", () => {
     const none = { dir: UI, name: null, components: null };
     expect(designSystemOf({ [`${UI}/button.tsx`]: null })).toMatchObject(none);
     expect(designSystemOf({ [`${UI}/button.tsx`]: null, [`${UI}/button.test.tsx`]: button })).toMatchObject(none);
+  });
+
+  it.each<[string, string[]]>([
+    ["of the app", ["./*", "../../shared/*"]],
+    ["of the repo", ["./*", "../../../shared/*"]],
+  ])("has no components in an empty ui folder when a later path leads out %s", (_, to) => {
+    const root = makeRepo({ [`${UI}/button.tsx`]: null, ...paths({ "@/*": to }) }, ownComponentsRepo);
+    mkdirSync(join(root, UI), { recursive: true });
+    expect(foundIn(root)).toMatchObject({ dir: UI, name: null, components: null });
   });
 
   describe("that leads out", () => {
