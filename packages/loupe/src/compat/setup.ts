@@ -361,13 +361,20 @@ function ownComponents(root: string, app: Pkg, pkgs: Pkg[]): Chosen<SetupDesignS
   });
 
   let empty: string | undefined;
-  for (const abs of uiFolders(app)) {
+  // TypeScript uses the first `paths` target that exists; a later fallback is not the folder read.
+  const folders = uiFolders(app);
+  const used = folders.find((one) => existsSync(one));
+  for (const abs of folders) {
     const written = folderIn(root, abs);
     const folder = leadsOut(written) ? null : spelledFolderOf(root, abs);
-    if (folder === null) return leading("the repo", "Loupe reads");
+    if (folder === null) {
+      if (used !== undefined && abs !== used) continue;
+      return leading("the repo", "Loupe reads");
+    }
     if (!isInside(folder, app.dir === "." ? "" : app.dir)) {
       // Another package's components, as in shadcn's monorepo template, aren't the app's own: it has none.
       if (pkgs.some((pkg) => pkg !== app && pkg.dir !== "." && isInside(folder, pkg.dir))) continue;
+      if (used !== undefined && abs !== used) continue;
       return leading(app.dir, "Loupe reads an app's own components");
     }
     if (folder !== app.dir && existsSync(join(root, folder, "tsconfig.json"))) {
