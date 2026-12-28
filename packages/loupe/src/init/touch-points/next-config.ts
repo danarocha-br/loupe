@@ -35,8 +35,7 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
     role: "imports-layer",
     file,
     applyByHand(text) {
-      // A workspace's step has the ES module form alone, also for a CommonJS config, as it always had.
-      const { importLine, exported, exporting } = place.kind === "folder" && text !== undefined ? formOf(text) : esModule;
+      const { importLine, exported, exporting } = text === undefined ? esModule : formOf(text);
       return [
         `In ${file}, import withLoupe:`,
         `  ${importLine}`,

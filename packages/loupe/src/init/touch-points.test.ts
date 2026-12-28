@@ -176,6 +176,20 @@ describe("a JavaScript Next config", () => {
     expect(tp.find(applied(at("next.config.mjs", IN_APP).apply(ESM)))?.aliases).toBeUndefined();
   });
 
+  it.each([
+    [IN_PACKAGE, "@repo/loupe/next"],
+    [IN_APP, "./loupe/next.cjs"],
+  ])("prints the step in the form the config is written in (%#)", (place, entry) => {
+    const step = (file: string, text?: string) => at(file, place).applyByHand(text).join("\n");
+    const commonJs = step("next.config.js", "module.exports = () => ({});\n");
+    expect(commonJs).toContain(`  const { withLoupe } = require("${entry}");\n`);
+    expect(commonJs).toContain("  module.exports = withLoupe(<your config>);");
+    for (const printed of [step("next.config.js", "export default () => ({});\n"), step("next.config.mjs", "export default () => ({});\n"), step("next.config.ts")]) {
+      expect(printed).toContain(`  import { withLoupe } from "${entry}";\n`);
+      expect(printed).toContain("  export default withLoupe(<your config>);");
+    }
+  });
+
   it("tells its own CommonJS edit from one a person shaped", () => {
     const tp = at("next.config.js", IN_APP);
     for (const text of [
