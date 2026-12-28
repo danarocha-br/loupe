@@ -18,6 +18,7 @@ import { git, refuseEmbedded } from "./git.mjs";
 import { appManifest, compareVersions, findRoot, lockfileName, parseJson } from "./ledger.mjs";
 import { inspectRepo, splitApp } from "./loupe.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
+import { errLine, outLine, printError } from "./print.mjs";
 
 /** Where `loupe init` writes the dependency; any other of these that names Loupe is found too. */
 const DEPENDENCY_FIELDS = ["devDependencies", "dependencies"];
@@ -184,23 +185,23 @@ function main(argv) {
   const { app, others } = splitApp(rest);
   const stray = others[0];
   if ((command !== "status" && command !== "bump") || stray !== undefined) {
-    console.error(stray === undefined ? "Usage: upgrade.mjs status|bump [--app <dir>]" : `Unknown option: ${stray}`);
+    errLine(stray === undefined ? "Usage: upgrade.mjs status|bump [--app <dir>]" : `Unknown option: ${stray}`);
     return 2;
   }
   refuseEmbedded(process.cwd());
   const root = findRoot(process.cwd());
   if (!root) {
-    console.error("No workspace file or git repository here or above, so there is no repo to upgrade.");
+    errLine("No workspace file or git repository here or above, so there is no repo to upgrade.");
     return 2;
   }
   if (command === "status") {
     const facts = upgradeFacts(root, app);
-    for (const line of render(facts, verdict(facts))) console.log(line);
+    for (const line of render(facts, verdict(facts))) outLine(line);
     return 0;
   }
   const result = bump(root, app);
-  for (const line of result.out ?? []) console.log(line);
-  for (const line of result.err ?? []) console.error(line);
+  for (const line of result.out ?? []) outLine(line);
+  for (const line of result.err ?? []) errLine(line);
   return result.code;
 }
 
@@ -208,7 +209,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    printError(error);
     process.exitCode = 2;
   }
 }

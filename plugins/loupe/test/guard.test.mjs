@@ -48,6 +48,11 @@ describe("guard", () => {
     assert.ok(decide(write));
   });
 
+  it("gives its reason on one line, whatever the file's name holds", () => {
+    const answer = decide(edit(path.join(repo, "packages/loupe/new\ndir/x.tsx")));
+    assert.match(answer.hookSpecificOutput.permissionDecisionReason, /^\S+\/packages\/loupe\/new\\ndir\/x\.tsx is in Loupe's.*$/);
+  });
+
   it("resolves a relative path against the hook's cwd", () => {
     assert.ok(decide(edit("packages/loupe/adapters/ds/ui/button.tsx")));
     assert.equal(decide(edit("packages/design-system/components/ui/button.tsx")), undefined);

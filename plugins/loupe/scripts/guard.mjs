@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findRoot, parseJson, realish } from "./ledger.mjs";
 import { APP_FOLDER, APP_FOLDER_NOTE, LEDGER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
+import { oneLine } from "./print.mjs";
 
 const LEDGER_FILE = path.posix.basename(LEDGER);
 
@@ -74,7 +75,11 @@ export function decide(input) {
     `component's source instead, then run \`node "${runner}" generate\` from the repo root to rewrite the ` +
     "layer. To check what is stale or drifted first, run the loupe doctor skill.";
   return {
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason },
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: oneLine(reason),
+    },
   };
 }
 
