@@ -345,13 +345,13 @@ pnpm exec loupe generate --verbose  # lists every component and what it became
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
 repo's CI does on the fixture; `loupe generate --help` lists them. Relative
 paths are read from the folder you run it in. An `--out` outside the repo is
-refused; when writing to one other than the default, so is one a link leads out
-of it. With `--design-system`, it finds the components folder as `loupe check`
-does. A design system whose own folder is a link is recorded where the link
-leads, by its real path in the repo, which is where the dev loader resolves its
-imports: `packages/ui` linking to `libs/ui` is `libs/ui` in `adapt-list.json`,
-whichever of the two you name. A link that leads out of the repo, or to its
-root, is refused.
+refused. So is a Product layer that a link leads out of the repo, the default one
+or `--out`'s, and `--check` refuses it too. With `--design-system`, it finds the
+components folder as `loupe check` does. A design system whose own folder is a
+link is recorded where the link leads, by its real path in the repo, which is
+where the dev loader resolves its imports: `packages/ui` linking to `libs/ui` is
+`libs/ui` in `adapt-list.json`, whichever of the two you name. A link that leads
+out of the repo, or to its root, is refused.
 
 It writes only files whose bytes differ, deletes generated files that left the
 set, and prints a Coverage summary (Adapters, Inspect only, skipped by shape).
@@ -494,7 +494,9 @@ Loupe never downgrades: when the installed version is older than the ledger's,
 It edits a config with one `export default <expression>`, in TypeScript or
 JavaScript, and a CommonJS `next.config.js` with one top-level
 `module.exports = <expression>`, which gets a `require`. For any other shape, a
-config that is a function for one, it prints the edit to make by hand.
+config that is a function for one, it prints the edit to make by hand. So it does
+for a `.mts`, `.js` or `.mjs` config that is a link into another folder, since
+Next resolves its imports from there.
 The loader is added for `next dev` only; every other phase, `next build`
 included, gets the config back untouched. By hand, it looks like this:
 

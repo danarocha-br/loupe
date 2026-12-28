@@ -95,8 +95,8 @@ that installing will do this, leaving out what is said of the other kind of repo
     install gets neither Loupe nor anything Loupe depends on. A build still needs a full install.
   - `package.json`, in a single app: one devDependency, `@danarocha/loupe` at exactly the pinned version. A
     production-only install gets nothing of Loupe. A build still needs a full install.
-  - `<app>/next.config.ts`: wrap the default export in `withLoupe(...)`, which adds the dev loader only to
-    `next dev`;
+  - `<app>/next.config.ts`, or `.mts`, `.js` or `.mjs`: wrap the default export, or `module.exports` in a CommonJS
+    config, in `withLoupe(...)`, which adds the dev loader only to `next dev`;
   - `<app>/app/layout.tsx`, or `<app>/src/app/layout.tsx` in a `src/` app: a
     `{process.env.NODE_ENV === "development" && <LoupeMount />}` block, last in `<body>`;
   - the root Biome config, where the repo has one: exclude `<layer>`.
