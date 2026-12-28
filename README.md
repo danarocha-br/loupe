@@ -346,7 +346,7 @@ config. It never edits a component or a page.
 | -- | -- |
 | `<app>/package.json` | Adds `@repo/loupe`, from the workspace, to `dependencies`, and `@danarocha/loupe`, at an exact version, to `devDependencies`. |
 | `<app>/next.config.ts`, or `.mts`, `.js` or `.mjs` | Imports `withLoupe` from `@repo/loupe/next` and wraps the default export: `export default withLoupe(nextConfig)`. A CommonJS config requires it, and gets `module.exports = withLoupe(nextConfig)`. It adds Loupe's loader to `next dev` only. |
-| `<app>/app/layout.tsx` | Imports `LoupeMount` from `@repo/loupe/mount` and adds `{process.env.NODE_ENV === "development" && <LoupeMount />}` as the last item in `<body>`. |
+| `<app>/app/layout.tsx`, or `<app>/src/app/layout.tsx` | Imports `LoupeMount` from `@repo/loupe/mount` and adds `{process.env.NODE_ENV === "development" && <LoupeMount />}` as the last item in `<body>`. |
 | The root Biome config (`biome.jsonc`, else `biome.json`), only if there is one | Adds `"!packages/loupe"` to `files.includes`, with a comment above it, so the formatter leaves Loupe's files alone. |
 
 When a file doesn't have the expected shape, such as a Next config that is a function, or a
@@ -473,7 +473,7 @@ The upgrade skill then:
    commits the version bump and nothing else;
 6. runs `loupe init`, which rewrites its own files in `packages/loupe`, or in a
    single app's `loupe/`, regenerates your components' files for the new version,
-   and ends with "Upgraded from Loupe `<old>` to `<new>`";
+   and says "Upgraded from Loupe `<old>` to `<new>`" and which files to commit;
 7. in a workspace, runs the install again, since `loupe init` rewrites the Product
    layer's own `package.json`, which pins the Loupe version. A single app's folder
    has none;
