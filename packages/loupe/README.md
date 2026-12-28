@@ -228,7 +228,7 @@ reason word, keeps the format version.
 
 `init` runs the check, creates the Product layer (`packages/loupe`, or `loupe/`
 [in a single app](#in-a-single-app)), makes the
-four edits (the app's `package.json`, `next.config.ts`, the root layout and the
+four edits (the app's `package.json` and Next config, the root layout and the
 Biome config), then runs `generate`. Each edit is recorded in
 the ledger, `loupe.ledger.json` in the Product layer. A rerun writes only what is missing; with a
 newer Loupe installed, it upgrades the install (see [Upgrading](#upgrading)).
@@ -272,7 +272,9 @@ adds the one `devDependency`, and that folder is `loupe/`, which nothing links.
 - **A build needs a full install**, dev dependencies included, as the app's own
   TypeScript and CSS tooling usually do: the root layout imports the mount.
 - **`next dev` with Loupe missing** starts without the Toolbar, and prints one
-  line saying how to get it back.
+  line saying how to get it back. If Loupe is installed while it runs, as when
+  Next installs a missing TypeScript itself, it goes on without the Toolbar
+  and says to restart it.
 
 `pnpm deploy` and Vercel haven't been tried.
 
@@ -482,8 +484,12 @@ Loupe never downgrades: when the installed version is older than the ledger's,
 
 ## The dev loader
 
-`init` wraps the app's `next.config.ts` with the Product layer's `withLoupe`
+`init` wraps the app's Next config with the Product layer's `withLoupe`
 (`@repo/loupe/next`), which passes its own `adapt-list.json` to this package's.
+It edits a config with one `export default <expression>`, in TypeScript or
+JavaScript, and a CommonJS `next.config.js` with one top-level
+`module.exports = <expression>`, which gets a `require`. For any other shape, a
+config that is a function for one, it prints the edit to make by hand.
 The loader is added for `next dev` only; every other phase, `next build`
 included, gets the config back untouched. By hand, it looks like this:
 

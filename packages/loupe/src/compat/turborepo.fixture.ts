@@ -3,7 +3,7 @@
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { version } from "../version.js";
-import { committedRepo, type Files, nextConfig } from "./repo.fixture.js";
+import { committedRepo, type Files } from "./repo.fixture.js";
 
 const tsconfigBase = {
   $schema: "https://json.schemastore.org/tsconfig",
@@ -255,9 +255,6 @@ export function Button(props: { variant?: "default" | "ghost"; children?: React.
 }
 `,
 };
-
-/** The same with its Next config in TypeScript, the one `init` can edit: the starter's `next.config.js` takes a manual step. */
-export const turborepoTsConfigRepo: Files = { ...turborepoRepo, "apps/web/next.config.js": null, "apps/web/next.config.ts": nextConfig };
 
 /** Links a workspace package where npm does: in the root's `node_modules`, whichever package depends on it. */
 function hoistLink(root: string, name: string, dir: string): void {

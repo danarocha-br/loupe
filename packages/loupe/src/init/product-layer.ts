@@ -22,6 +22,9 @@ const OFF_MOUNT = "mount-off";
 /** What `next dev` says when Loupe isn't installed, once. */
 export const MISSING_LOUPE = `[loupe] ${NPM_PACKAGE} isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.`;
 
+/** What it says next, once, when Loupe was installed while it ran: Next installs a missing TypeScript itself, and Loupe with it. */
+export const INSTALLED_LATE = `[loupe] ${NPM_PACKAGE} is installed now. Restart next dev to get the Toolbar.`;
+
 const PACKAGE_NOTE = "Written by loupe init. Edit nothing here: loupe init and loupe generate own this package.";
 
 /** The package's files: paths relative to the Product layer, mapped to their exact bytes. */
@@ -159,6 +162,10 @@ function withAdapters(app) {
  * Under `next dev` with Loupe missing, the layout still imports the mount, so its module is swapped for the empty one
  * in both bundlers: without that the server starts and every page fails. Only Loupe itself missing is caught: its
  * package.json is looked for first, and it is loaded outside the `try`, so a broken copy still throws.
+ *
+ * Loupe missing on the first load stays out until the process ends. Next can install it between two loads (PER-557):
+ * the bundler already runs without it by then, and Node 24 remembers that the package had no package.json, so it finds
+ * that file but none of what its `exports` name.
  */
 function nextModule({ head, wrap: [open, close], offMount, more }: NextForm): string {
   return `${head}
@@ -166,16 +173,19 @@ const path = require("node:path");
 
 const DEV = "${PHASE_DEVELOPMENT_SERVER}";
 
-/** Whether the line below was printed: Next can load the config more than once. */
-let said = false;
+/** Whether Loupe was missing on an earlier load, which leaves it out of this process, installed since or not. */
+let missing = false;
+
+/** The lines printed: Next can load the config more than once. */
+const said = new Set();
 
 /** Wraps the app's Next config. Loads Loupe, and adds its loader, under \`next dev\` only. */
 exports.withLoupe = (config) => async (phase, context) => {
-  if (phase === DEV && installed()) {
+  if (phase === DEV && !missing && installed()) {
     const loupe = require("${NPM_PACKAGE}/next");
     return ${open}loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context)${close};
   }
-  const app = typeof config === "function" ? await config(phase, context) : config;
+  const app = typeof config === "function" ? await config(phase, context) : await config;
   return phase === DEV ? withoutToolbar(app) : app;
 };
 
@@ -189,10 +199,15 @@ function installed() {
   }
 }
 
+function say(line) {
+  if (!said.has(line)) console.warn(line);
+  said.add(line);
+}
+
 /** The app's config, with an empty mount where the missing package's would be. */
 function withoutToolbar(app) {
-  if (!said) console.warn("${MISSING_LOUPE}");
-  said = true;
+  say(missing && installed() ? "${INSTALLED_LATE}" : "${MISSING_LOUPE}");
+  missing = true;
   return {
     ...app,
     turbopack: {

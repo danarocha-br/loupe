@@ -112,6 +112,8 @@ function importsName(decl: ts.ImportDeclaration, name: string): boolean {
  * Where a new import goes. A package's: before the first package import that sorts
  * after it, so a sorted block stays sorted; else after the last import, else
  * after any directive. Side-effect and relative imports are skipped. A relative import goes after the last import.
+ * A CommonJS file has no import, so a `require` line goes after its directives. With none of these, the line goes at
+ * the top. A `#!` line and a leading `// @ts-check` stay above it either way.
  */
 export function insertImport(text: string, sf: ts.SourceFile, line: string, from: string): string {
   const imports = sf.statements.filter(ts.isImportDeclaration);
@@ -130,12 +132,20 @@ export function insertImport(text: string, sf: ts.SourceFile, line: string, from
       at = previous;
     }
     // Comments reaching the top of the file are its header, not the import's.
-    if (at === 0) at = own;
+    if (at <= topOf(text)) at = own;
     return `${text.slice(0, at)}${line}\n${text.slice(at)}`;
   }
   const last = imports.at(-1) ?? directives(sf).at(-1);
   if (last) return `${text.slice(0, last.end)}\n${line}${text.slice(last.end)}`;
-  return `${line}\n${text}`;
+  const top = topOf(text);
+  return `${text.slice(0, top)}${line}\n${text.slice(top)}`;
+}
+
+/** Below a `#!` line and a leading `// @ts-check` (or `@ts-nocheck`), which TypeScript reads only above all code: 0 without. */
+function topOf(text: string): number {
+  const pragma = ts.getLeadingCommentRanges(text, 0)?.filter((c) => /^\/\/\/?\s*@ts-(no)?check\b/.test(text.slice(c.pos, c.end))).at(-1);
+  if (!pragma && !text.startsWith("#!")) return 0;
+  return text.indexOf("\n", pragma?.end ?? 0) + 1;
 }
 
 function directives(sf: ts.SourceFile): ts.Statement[] {

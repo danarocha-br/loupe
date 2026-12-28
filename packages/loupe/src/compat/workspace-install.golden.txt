@@ -18,7 +18,7 @@ Exit codes: 0 works here · 1 refused, declined or a question left open
 Usage: loupe init [options]
 
 Runs the compatibility check, creates the Product layer (packages/loupe),
-makes four edits (the app's package.json, next.config.ts, the root layout and the
+makes four edits (the app's package.json and Next config, the root layout and the
 Biome config), then runs loupe generate. Each edit is recorded in packages/loupe/loupe.ledger.json.
 A rerun writes only what is missing; with a newer Loupe installed, it upgrades
 the install. Loupe never writes the lockfile.
@@ -399,16 +399,19 @@ const path = require("node:path");
 
 const DEV = "phase-development-server";
 
-/** Whether the line below was printed: Next can load the config more than once. */
-let said = false;
+/** Whether Loupe was missing on an earlier load, which leaves it out of this process, installed since or not. */
+let missing = false;
+
+/** The lines printed: Next can load the config more than once. */
+const said = new Set();
 
 /** Wraps the app's Next config. Loads Loupe, and adds its loader, under `next dev` only. */
 exports.withLoupe = (config) => async (phase, context) => {
-  if (phase === DEV && installed()) {
+  if (phase === DEV && !missing && installed()) {
     const loupe = require("@danarocha/loupe/next");
     return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
   }
-  const app = typeof config === "function" ? await config(phase, context) : config;
+  const app = typeof config === "function" ? await config(phase, context) : await config;
   return phase === DEV ? withoutToolbar(app) : app;
 };
 
@@ -422,10 +425,15 @@ function installed() {
   }
 }
 
+function say(line) {
+  if (!said.has(line)) console.warn(line);
+  said.add(line);
+}
+
 /** The app's config, with an empty mount where the missing package's would be. */
 function withoutToolbar(app) {
-  if (!said) console.warn("[loupe] @danarocha/loupe isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.");
-  said = true;
+  say(missing && installed() ? "[loupe] @danarocha/loupe is installed now. Restart next dev to get the Toolbar." : "[loupe] @danarocha/loupe isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.");
+  missing = true;
   return {
     ...app,
     turbopack: {
@@ -604,7 +612,7 @@ Compatibility check — apps/web
 Result: works here, with 2 untested items.
 Nothing was written.
 
-──── loupe init --app apps/web --accept-untested workspace,designSystem --json → 2
+──── loupe init --app apps/web --accept-untested workspace,designSystem --json → 0
 Compatibility check — apps/web
 
   ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
@@ -628,12 +636,7 @@ Product layer packages/loupe (@repo/loupe)
 
 Touch points
   + package-json apps/web/package.json: added @repo/loupe to dependencies and @danarocha/loupe to devDependencies
-  ! next-config  apps/web/next.config.js: manual step needed: apps/web/next.config.js isn't TypeScript.
-    Make this edit by hand, then run loupe init --adopt:
-    In apps/web/next.config.js, import withLoupe:
-      import { withLoupe } from "@repo/loupe/next";
-    and make it the outermost wrapper of the default export:
-      export default withLoupe(<your config>);
+  + next-config  apps/web/next.config.js: wrapped the default export in withLoupe
   + root-layout  apps/web/app/layout.tsx: mounted <LoupeMount /> as the last child of <body>
 
 Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
@@ -642,12 +645,11 @@ Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
 
 Recorded in packages/loupe/loupe.ledger.json.
 Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.
-1 manual step needed. After making it, run loupe init --adopt.
 {
   "formatVersion": 1,
   "loupeVersion": "<version>",
   "command": "init",
-  "outcome": "manual-step",
+  "outcome": "ok",
   "questions": [],
   "next": [
     {
@@ -657,22 +659,6 @@ Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.
         "install"
       ],
       "cwd": "."
-    },
-    {
-      "kind": "edit",
-      "file": "apps/web/next.config.js",
-      "snippet": "In apps/web/next.config.js, import withLoupe:\n  import { withLoupe } from \"@repo/loupe/next\";\nand make it the outermost wrapper of the default export:\n  export default withLoupe(<your config>);"
-    },
-    {
-      "kind": "loupe",
-      "args": [
-        "init",
-        "--app",
-        "apps/web",
-        "--design-system",
-        "packages/ui",
-        "--adopt"
-      ]
     }
   ],
   "details": {
@@ -731,6 +717,7 @@ Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.
     "uncommitted": [],
     "written": [
       "apps/web/app/layout.tsx",
+      "apps/web/next.config.js",
       "apps/web/package.json",
       "packages/loupe/loupe.ledger.json",
       "packages/loupe/mount-off.tsx",
@@ -763,6 +750,7 @@ Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.
 
 ──── what init changed
 M	apps/web/app/layout.tsx
+M	apps/web/next.config.js
 M	apps/web/package.json
 A	packages/loupe/adapt-list.json
 A	packages/loupe/adapters/ds/button.tsx
@@ -776,7 +764,7 @@ A	packages/loupe/next.d.ts
 A	packages/loupe/next.js
 A	packages/loupe/package.json
 
-──── loupe init --app apps/web --accept-untested workspace,designSystem → 2
+──── loupe init --app apps/web --accept-untested workspace,designSystem → 0
 Compatibility check — apps/web
 
   ✓ Next.js 16.3.8, App Router, Turbopack dev                                  supported
@@ -793,20 +781,14 @@ Result: works here, with 2 untested items, accepted before.
 Product layer packages/loupe (@repo/loupe)
 
 Touch points
-  ! next-config  apps/web/next.config.js: manual step needed: apps/web/next.config.js isn't TypeScript.
-    Make this edit by hand, then run loupe init --adopt:
-    In apps/web/next.config.js, import withLoupe:
-      import { withLoupe } from "@repo/loupe/next";
-    and make it the outermost wrapper of the default export:
-      export default withLoupe(<your config>);
 
 Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
   Skipped by shape: 2 default-export
 0 written · 0 deleted · 5 unchanged in packages/loupe
 
-1 manual step needed. After making it, run loupe init --adopt.
+Nothing to do: everything matches packages/loupe/loupe.ledger.json.
 
-──── loupe doctor --json → 1
+──── loupe doctor --json → 0
 Loupe doctor — apps/web
 
 Compatibility check — apps/web
@@ -828,8 +810,7 @@ Versions
 
 Touch points
   ✓ package-json apps/web/package.json
-  ✗ next-config  apps/web/next.config.js: manual step not recorded yet
-    Make the edit loupe init printed, then run loupe init --adopt.
+  ✓ next-config  apps/web/next.config.js
   ✓ root-layout  apps/web/app/layout.tsx
   ✓ No root Biome config, so no Biome exclusion is needed
 
@@ -844,26 +825,14 @@ Resolution
   ✓ apps/web/next.config.js resolves @repo/loupe/next, loaded as an ES module
   ✓ packages/loupe resolves Loupe <version>, the version its devDependencies pin
 
-Result: 1 problem. loupe doctor changed nothing.
+Result: healthy. loupe doctor changed nothing.
 {
   "formatVersion": 1,
   "loupeVersion": "<version>",
   "command": "doctor",
-  "outcome": "needs-attention",
+  "outcome": "ok",
   "questions": [],
-  "next": [
-    {
-      "kind": "loupe",
-      "args": [
-        "init",
-        "--app",
-        "apps/web",
-        "--design-system",
-        "packages/ui",
-        "--adopt"
-      ]
-    }
-  ],
+  "next": [],
   "details": {
     "app": "apps/web",
     "items": [
@@ -914,12 +883,7 @@ Result: 1 problem. loupe doctor changed nothing.
         "seen": "Node 22.22.2"
       }
     ],
-    "problems": [
-      {
-        "area": "touch-points",
-        "text": "next-config  apps/web/next.config.js: manual step not recorded yet"
-      }
-    ],
+    "problems": [],
     "warnings": [],
     "build": false
   },
@@ -935,6 +899,7 @@ Result: 1 problem. loupe doctor changed nothing.
 ──── loupe remove → 0
 Mount and wrapper
   - root-layout  apps/web/app/layout.tsx: removed <LoupeMount /> and its import
+  - next-config  apps/web/next.config.js: unwrapped the default export and removed the withLoupe import
 
 Product layer packages/loupe (@repo/loupe)
   - 10 files removed
@@ -969,7 +934,7 @@ Product layer packages/loupe (@repo/loupe)
 Touch points
   + biome-config biome.jsonc: excluded packages/loupe
   + package-json apps/web/package.json: added @repo/loupe to dependencies and @danarocha/loupe to devDependencies
-  ! next-config  apps/web/next.config.mjs: manual step needed: apps/web/next.config.mjs isn't TypeScript.
+  ! next-config  apps/web/next.config.mjs: manual step needed: apps/web/next.config.mjs exports a function, not a config object.
     Make this edit by hand, then run loupe init --adopt:
     In apps/web/next.config.mjs, import withLoupe:
       import { withLoupe } from "@repo/loupe/next";

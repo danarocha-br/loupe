@@ -51,7 +51,7 @@ it("writes and prints for a workspace what it did before there were single apps"
   await run(npm, "remove");
 
   // The step printed for a config init doesn't edit.
-  await run(committedRepo({}, mjsConfigRepo), "init");
+  await run(committedRepo({ "apps/web/next.config.mjs": "export default () => ({});\n" }, mjsConfigRepo), "init");
 
   // A release changes the version, and with it the hash of each file that holds it. The files are here in full.
   const text = out.join("\n").replaceAll(version, "<version>").replaceAll(/\b[0-9a-f]{64}\b/g, "<sha256>");

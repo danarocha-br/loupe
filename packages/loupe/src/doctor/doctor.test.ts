@@ -161,6 +161,21 @@ describe("loupe doctor reporting drift", () => {
     expect(text).toContain("✓ apps/web/next.config.mjs resolves @repo/loupe/next, loaded as an ES module");
   });
 
+  // The Product layer is linked in the app's node_modules only, which the shared file's folder doesn't reach.
+  it("fails a next.config.mjs that is a link to a file its import of the Product layer isn't found from", async () => {
+    const config = 'import { withLoupe } from "@repo/loupe/next";\n\nexport default withLoupe({});\n';
+    const root = committedRepo({ "apps/web/next.config.ts": null, "configs/next.mjs": config });
+    symlinkSync("../../configs/next.mjs", path.join(root, "apps/web/next.config.mjs"));
+    commit(root, "link the config");
+    expect((await cli(root, ["init"])).code).toBe(0);
+    link(root);
+    const { code, text } = await doctor(root);
+    expect(text).toContain(
+      "✗ apps/web/next.config.mjs can't resolve @repo/loupe/next, loaded as an ES module\n    It is a link to configs/next.mjs, and its imports are resolved from there. Put the file itself in place of the link.",
+    );
+    expect(code).toBe(1);
+  });
+
   it.each(["0.1.0", "0.0.4"] as const)("sends a package.json as Loupe %s left it to loupe init, not to drift", async (older) => {
     const { root } = await installedRepo({ older, link: true });
     const { code, text } = await doctor(root);

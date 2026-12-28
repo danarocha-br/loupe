@@ -3,11 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOM, makeRepo, withBom } from "../compat/repo.fixture.js";
 import { setupFiles } from "../compat/setup.js";
-import { IN_PACKAGE } from "../layer-place.js";
+import { IN_APP, IN_PACKAGE } from "../layer-place.js";
 import { judgeTouchPoint } from "./ledger.js";
 import { insertImport, parse, sha256 } from "./syntax.js";
-import type { Applied, TouchPoint, TouchPointId } from "./touch-points.js";
+import type { Applied, Reverted, TouchPoint, TouchPointId } from "./touch-points.js";
 import { touchPoints } from "./touch-points/list.js";
+import { nextConfig } from "./touch-points/next-config.js";
 
 /** A repo with a root Biome config and nothing else, so every touch point is listed. */
 const withBiome = () => makeRepo({ "biome.jsonc": "{}\n" }, {});
@@ -24,8 +25,9 @@ const point = (id: TouchPointId) => {
   return found;
 };
 
-function applied(result: Applied): string {
+function applied(result: Applied | Reverted): string {
   if ("unexpected" in result) throw new Error(result.unexpected);
+  if ("manual" in result) throw new Error(result.manual);
   return result.text;
 }
 
@@ -88,6 +90,142 @@ describe("next.config.ts", () => {
     expect(tp.find(manual)).toMatchObject({ exact: true });
     const nested = `import { withLoupe } from "@repo/loupe/next";\nexport default other(withLoupe({}));\n`;
     expect(tp.find(nested)).toMatchObject({ exact: false });
+  });
+});
+
+describe("a JavaScript Next config", () => {
+  const at = (file: string, place = IN_PACKAGE) => nextConfig(file, place);
+  const TYPED = "/** @type {import('next').NextConfig} */\nconst nextConfig = {};\n\n";
+  const ESM = `${TYPED}export default nextConfig;\n`;
+  const CJS = `${TYPED}module.exports = nextConfig;\n`;
+
+  it.each([
+    ["next.config.mjs", IN_PACKAGE, "@repo/loupe/next"],
+    ["next.config.js", IN_PACKAGE, "@repo/loupe/next"],
+    ["next.config.mjs", IN_APP, "./loupe/next.cjs"],
+    ["next.config.js", IN_APP, "./loupe/next.cjs"],
+  ])("is edited as a TypeScript one when %s is an ES module (%#)", (file, place, entry) => {
+    const tp = at(file, place);
+    const out = applied(tp.apply(ESM));
+    expect(out).toBe(`import { withLoupe } from "${entry}";\n${TYPED}export default withLoupe(nextConfig);\n`);
+    expect(tp.find(out)?.exact).toBe(true);
+  });
+
+  it.each([
+    [IN_PACKAGE, "@repo/loupe/next"],
+    [IN_APP, "./loupe/next.cjs"],
+  ])("requires withLoupe and wraps module.exports when it is CommonJS (%#)", (place, entry) => {
+    const tp = at("next.config.js", place);
+    const out = applied(tp.apply(CJS));
+    expect(out).toBe(`const { withLoupe } = require("${entry}");\n${TYPED}module.exports = withLoupe(nextConfig);\n`);
+    expect(tp.find(out)?.exact).toBe(true);
+    expect(tp.find(CJS)).toBeUndefined();
+  });
+
+  it("keeps // @ts-check above all code, where TypeScript reads it, and a directive first", () => {
+    const tp = at("next.config.js", IN_APP);
+    const line = 'const { withLoupe } = require("./loupe/next.cjs");\n';
+    expect(applied(tp.apply(`// @ts-check\n\n${CJS}`))).toMatch(`// @ts-check\n${line}`);
+    expect(applied(tp.apply(`// @ts-check\n${ESM}`))).toMatch('// @ts-check\nimport { withLoupe }');
+    expect(applied(tp.apply(`"use strict";\n${CJS}`))).toMatch(`"use strict";\n${line}`);
+    // Above an import the package's sorts before, and whatever else is above the pragma.
+    expect(applied(at("next.config.mjs").apply('/* lic */\n// @ts-check\nimport path from "node:path";\nexport default {};\n'))).toMatch(
+      '// @ts-check\nimport { withLoupe } from "@repo/loupe/next";\nimport path',
+    );
+    expect(applied(tp.apply(`#!/usr/bin/env node\n${CJS}`))).toMatch(`#!/usr/bin/env node\n${line}`);
+    // A header that is no pragma is left below, as in a TypeScript config.
+    expect(applied(tp.apply(`// ours\n${CJS}`))).toMatch(`${line}// ours\n`);
+  });
+
+  it.each([
+    ["a function", "module.exports = (phase) => ({});\n", "exports a function, not a config object."],
+    ["an async function", "module.exports = async function config(phase) { return {}; };\n", "exports a function, not a config object."],
+    ["set inside an if", "if (process.env.CI) {\n  module.exports = {};\n}\n", "doesn't set its config in one top-level"],
+    ["set twice", "module.exports = {};\nif (process.env.CI) module.exports = { a: 1 };\n", "doesn't set its config in one top-level"],
+    ["added to later", "module.exports = {};\nmodule.exports.reactStrictMode = true;\n", "doesn't set its config in one top-level"],
+    ["read later", "module.exports = {};\nconsole.log(module.exports);\n", "doesn't set its config in one top-level"],
+    ["set property by property", "exports.reactStrictMode = true;\n", "doesn't set its config in one top-level"],
+    ["set in a chain", "exports = module.exports = {};\n", "doesn't set its config in one top-level"],
+    ["no export", "const nextConfig = {};\n", "doesn't set its config in one top-level"],
+    ["another withLoupe", "function withLoupe() {}\nmodule.exports = {};\n", "already uses the name withLoupe."],
+    ["another withLoupe, below the top level", "if (true) {\n  var withLoupe = 1;\n}\nmodule.exports = {};\n", "already uses the name withLoupe."],
+    ["another property of module", "module[\"id\"] = 1;\n", "doesn't set its config in one top-level"],
+  ])("leaves a CommonJS one to a person: %s", (_shape, text, why) => {
+    const result = at("next.config.js").apply(text);
+    expect("unexpected" in result && result.unexpected).toContain(why);
+  });
+
+  it.each([
+    ["module.exports", "module.exports = {};\n"],
+    ["a function", "export default (phase) => ({});\n"],
+    ["a named default", "const a = {};\nexport { a as default };\n"],
+    ["another withLoupe", "const withLoupe = (c) => c;\nexport default {};\n"],
+  ])("leaves an ES module one to a person: %s", (_shape, text) => {
+    expect(at("next.config.mjs").apply(text)).toHaveProperty("unexpected");
+  });
+
+  it("doesn't take another key called exports or module for the file's own", () => {
+    const text = "module.exports = {\n  exports: 1,\n  webpack: (config) => {\n    config.module.rules.push(config.exports);\n    return config;\n  },\n};\n";
+    expect(applied(at("next.config.js").apply(text))).toContain("module.exports = withLoupe({");
+  });
+
+  it("knows a CommonJS wrapper made by hand that an earlier Loupe recorded without its require", () => {
+    const tp = at("next.config.js", IN_APP);
+    const out = applied(tp.apply(CJS));
+    expect(tp.find(out)?.aliases?.("0.2.0")).toContain("\nwithLoupe(1 argument)");
+    expect(tp.find(applied(at("next.config.mjs", IN_APP).apply(ESM)))?.aliases).toBeUndefined();
+  });
+
+  it.each([
+    [IN_PACKAGE, "@repo/loupe/next"],
+    [IN_APP, "./loupe/next.cjs"],
+  ])("prints the step in the form the config is written in (%#)", (place, entry) => {
+    const step = (file: string, text?: string) => at(file, place).applyByHand(text).join("\n");
+    const commonJs = step("next.config.js", "module.exports = () => ({});\n");
+    expect(commonJs).toContain(`  const { withLoupe } = require("${entry}");\n`);
+    expect(commonJs).toContain("  module.exports = withLoupe(<your config>);");
+    for (const printed of [step("next.config.js", "export default () => ({});\n"), step("next.config.mjs", "export default () => ({});\n"), step("next.config.ts")]) {
+      expect(printed).toContain(`  import { withLoupe } from "${entry}";\n`);
+      expect(printed).toContain("  export default withLoupe(<your config>);");
+    }
+  });
+
+  it("tells its own CommonJS edit from one a person shaped", () => {
+    const tp = at("next.config.js", IN_APP);
+    for (const text of [
+      'const { withLoupe } = require("./loupe/next.cjs");\nmodule.exports = other(withLoupe({}));\n',
+      'const { withLoupe } = require("./elsewhere.cjs");\nmodule.exports = withLoupe({});\n',
+      'const { withLoupe, other } = require("./loupe/next.cjs");\nmodule.exports = withLoupe({});\n',
+    ]) expect(tp.find(text), text).toMatchObject({ exact: false });
+  });
+
+  const roundTrips: [shape: string, file: string, text: string][] = [
+    ["an ES module, .mjs", "next.config.mjs", ESM],
+    ["an ES module, .js", "next.config.js", ESM],
+    ["an ES module, // @ts-check", "next.config.js", `// @ts-check\n\n${ESM}`],
+    ["an ES module, a comment after its last import", "next.config.mjs", 'import mdx from "@next/mdx"; // docs\n\nexport default mdx()({});\n'],
+    ["an ES module, code after its last import", "next.config.mjs", 'import mdx from "@next/mdx"; export default mdx()({});\n'],
+    ["CommonJS", "next.config.js", CJS],
+    ["CommonJS, // @ts-check", "next.config.js", `// @ts-check\n${CJS}`],
+    ["CommonJS, a directive", "next.config.js", `"use strict";\n\n${CJS}`],
+    ["CommonJS, a directive with a comment", "next.config.js", `"use strict"; // always\n${CJS}`],
+    ["CommonJS, a directive with code on its line", "next.config.js", '"use strict"; module.exports = {};\n'],
+    ["CommonJS, requires and a plugin", "next.config.js", 'const path = require("path");\nconst withMDX = require("@next/mdx")({\n  extension: /\\.mdx?$/,\n});\n\nmodule.exports = withMDX({\n  root: path.join(__dirname),\n});\n'],
+    ["CommonJS, a type cast", "next.config.js", "module.exports = /** @type {import('next').NextConfig} */ ({ /* a */ });\n"],
+    ["CommonJS, no semicolons and no last newline", "next.config.js", "const nextConfig = {}\n\nmodule.exports = nextConfig"],
+    ["CommonJS, CRLF", "next.config.js", CJS.replaceAll("\n", "\r\n")],
+    ["CommonJS, CRLF and // @ts-check", "next.config.js", `// @ts-check\n"use strict";\n${CJS}`.replaceAll("\n", "\r\n")],
+    ["CommonJS, a #! line", "next.config.js", `#!/usr/bin/env node\n${CJS}`],
+    ["an ES module, a header above // @ts-check and an import", "next.config.mjs", `/* lic */\n\n// @ts-check\nimport path from "node:path";\n${ESM}`],
+    ["CommonJS, a byte order mark", "next.config.js", withBom(CJS)],
+  ];
+  it.each(roundTrips)("gives back the original bytes: %s", (_shape, file, original) => {
+    for (const place of [IN_PACKAGE, IN_APP]) {
+      const tp = at(file, place);
+      const out = applied(tp.apply(original));
+      expect(tp.find(out)).toMatchObject({ exact: true });
+      expect(applied(tp.revert(out))).toBe(original);
+    }
   });
 });
 

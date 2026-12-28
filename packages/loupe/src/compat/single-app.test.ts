@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resultJson } from "../json.fixture.js";
+import { sha256 } from "../init/syntax.js";
 import { version } from "../version.js";
 import {
   APP_LEDGER,
@@ -261,34 +262,94 @@ describe("loupe init in a single app", () => {
     expect((await cli(root, ["doctor"])).code).toBe(0);
   });
 
-  describe("with a JavaScript config, which it leaves to a person", () => {
-    const ESM = "/** @type {import('next').NextConfig} */\nconst nextConfig = {};\n\nexport default nextConfig;\n";
-    const CJS = "/** @type {import('next').NextConfig} */\nconst nextConfig = {};\n\nmodule.exports = nextConfig;\n";
+  describe("with a JavaScript config", () => {
+    const TYPED = "/** @type {import('next').NextConfig} */\nconst nextConfig = {};\n\n";
     const IMPORT = 'import { withLoupe } from "./loupe/next.cjs";';
     const REQUIRE = 'const { withLoupe } = require("./loupe/next.cjs");';
     const typed = (type?: string): Files => ({ "package.json": { ...(singleApp("npm")["package.json"] as object), ...(type ? { type } : {}) } });
+    const flavours: [file: string, type: string | undefined, line: string, exported: string, loaded: string][] = [
+      ["next.config.mjs", undefined, IMPORT, "export default ", "an ES module"],
+      ["next.config.mjs", "module", IMPORT, "export default ", "an ES module"],
+      ["next.config.js", "module", IMPORT, "export default ", "an ES module"],
+      ["next.config.js", undefined, IMPORT, "export default ", "an ES module"],
+      ["next.config.js", undefined, REQUIRE, "module.exports = ", "CommonJS"],
+    ];
 
-    it.each<[file: string, type: string | undefined, text: string, line: string, wrapped: string, loaded: string]>([
-      ["next.config.mjs", undefined, ESM, IMPORT, "export default withLoupe(", "an ES module"],
-      ["next.config.mjs", "module", ESM, IMPORT, "export default withLoupe(", "an ES module"],
-      ["next.config.js", "module", ESM, IMPORT, "export default withLoupe(", "an ES module"],
-      ["next.config.js", undefined, ESM, IMPORT, "export default withLoupe(", "an ES module"],
-      ["next.config.js", undefined, CJS, REQUIRE, "module.exports = withLoupe(", "CommonJS"],
-    ])("prints the step for %s with type %s", async (file, type, text, line, wrapped, loaded) => {
-      const root = committedRepo({ ...typed(type), "next.config.ts": null, [file]: text }, singleApp("npm"));
+    it.each(flavours)("edits %s with type %s (%s), and remove gives it back", async (file, type, line, exported, loaded) => {
+      const text = `${TYPED}${exported}nextConfig;\n`;
+      const { root, start } = await installed({ ...typed(type), "next.config.ts": null, [file]: text });
+      expect(read(root, file)).toBe(`${line}\n${TYPED}${exported}withLoupe(nextConfig);\n`);
+      const doctor = await cli(root, ["doctor"]);
+      expect(doctor.code, doctor.text).toBe(0);
+      expect(doctor.text).toContain(`✓ ${file} resolves ./loupe/next.cjs, loaded as ${loaded}`);
+
+      expect((await cli(root, ["init", ...SINGLE_YES])).code).toBe(0);
+      expect(git(root, "status", "--porcelain")).toBe("");
+
+      const removed = await cli(root, ["remove"], { install: () => 0 });
+      expect(removed.code, removed.text).toBe(0);
+      commit(root, "remove");
+      expect(git(root, "diff", "--stat", start)).toBe("");
+    });
+
+    it.each(flavours)("prints the step for %s with type %s (%s) when it exports a function", async (file, type, line, exported, loaded) => {
+      const root = committedRepo({ ...typed(type), "next.config.ts": null, [file]: `${exported}() => ({});\n` }, singleApp("npm"));
       const init = await cli(root, ["init", ...SINGLE_YES]);
       expect(init.code, init.text).toBe(2);
       expect(init.text).toContain(`      ${line}\n`);
-      expect(init.text).toContain(`      ${wrapped}<your config>);\n`);
+      expect(init.text).toContain(`      ${exported}withLoupe(<your config>);\n`);
 
       // The step as printed, done by hand, is one doctor passes.
-      write(root, file, `${line}\n${text.replace(/(export default|module\.exports =) nextConfig;/, `${wrapped}nextConfig);`)}`);
+      write(root, file, `${line}\n${exported}withLoupe(() => ({}));\n`);
       const adopted = await cli(root, ["init", "--adopt", ...SINGLE_YES]);
       expect(adopted.code, adopted.text).toBe(0);
       linkSingle(root);
       const doctor = await cli(root, ["doctor"]);
       expect(doctor.code, doctor.text).toBe(0);
       expect(doctor.text).toContain(`✓ ${file} resolves ./loupe/next.cjs, loaded as ${loaded}`);
+    });
+
+    it.each<[file: string, target: string, by: string]>([
+      ["next.config.mjs", "configs/next.mjs", "export default {};\n"],
+      ["next.config.js", "configs/next.js", "module.exports = {};\n"],
+    ])("doesn't write into the file %s links to in another folder, where its import isn't found", async (file, target, text) => {
+      const root = committedRepo({ "next.config.ts": null, [target]: text }, singleApp("npm"));
+      symlinkSync(target, join(root, file));
+      commit(root, "link");
+      const init = await cli(root, ["init", ...SINGLE_YES]);
+      expect(init.code, init.text).toBe(2);
+      expect(init.text).toContain(`manual step needed: ${file} is a link to ${target}, and its imports are resolved from there.`);
+      expect(read(root, target)).toBe(text);
+    });
+
+    it("edits a config that links to a file beside it, or a TypeScript one, whose imports are found", async () => {
+      const root = committedRepo({ "next.config.ts": null, "next.shared.mjs": "export default {};\n" }, singleApp("npm"));
+      symlinkSync("next.shared.mjs", join(root, "next.config.mjs"));
+      const typescript = committedRepo({ "next.config.ts": null, "configs/next.ts": "export default {};\n" }, singleApp("npm"));
+      symlinkSync("configs/next.ts", join(typescript, "next.config.ts"));
+      for (const [at, target] of [[root, "next.shared.mjs"], [typescript, "configs/next.ts"]] as const) {
+        commit(at, "link");
+        const init = await cli(at, ["init", ...SINGLE_YES]);
+        expect(init.code, init.text).toBe(0);
+        expect(read(at, target)).toContain("export default withLoupe({});");
+        linkSingle(at);
+        const doctor = await cli(at, ["doctor"]);
+        expect(doctor.code, doctor.text).toBe(0);
+      }
+    });
+
+    it("takes a CommonJS wrapper 0.2.0 recorded by hand as its own, not as drift", async () => {
+      const { root } = await installed({ "next.config.ts": null, "next.config.js": `${TYPED}module.exports = nextConfig;\n` });
+      const ledger = JSON.parse(read(root, APP_LEDGER));
+      const entry = ledger.touchPoints.find((t: { id: string }) => t.id === "next-config");
+      const today = entry.sha256;
+      Object.assign(entry, { mode: "manual", sha256: sha256("\nwithLoupe(1 argument)") });
+      write(root, APP_LEDGER, `${JSON.stringify(ledger, null, 2)}\n`);
+      commit(root, "as 0.2.0 recorded it");
+      const doctor = await cli(root, ["doctor"]);
+      expect(doctor.code, doctor.text).toBe(0);
+      expect((await cli(root, ["init", ...SINGLE_YES])).text).toContain("next.config.js: recorded again, as this Loupe records it");
+      expect(JSON.parse(read(root, APP_LEDGER)).touchPoints).toContainEqual({ ...entry, sha256: today });
     });
   });
 });
@@ -479,22 +540,27 @@ describe("loupe remove in a single app", () => {
     expect(read(root, "next.config.ts")).not.toMatch(/loupe/i);
   });
 
-  it("cleans an ES module config a person wrapped by hand, and keeps the folder while a CommonJS one still requires it", async () => {
+  it("cleans a JavaScript config a person wrapped by hand, and keeps the folder while one it can't clean still requires it", async () => {
     /** Installed with `file` as the config, edited by hand to `text`, then removed. */
     const removing = async (file: string, text: string) => {
-      const root = committedRepo({ "next.config.ts": null, [file]: "module.exports = {};\n" }, singleApp("npm"));
+      const root = committedRepo({ "next.config.ts": null, [file]: "module.exports = () => ({});\n" }, singleApp("npm"));
       await cli(root, ["init", ...SINGLE_YES]);
       write(root, file, text);
       expect((await cli(root, ["init", "--adopt", ...SINGLE_YES])).code).toBe(0);
       commit(root, "init");
       return { root, ...(await cli(root, ["remove"], { install: () => 0 })) };
     };
-    const esm = await removing("next.config.mjs", 'import { withLoupe } from "./loupe/next.cjs";\n\nexport default withLoupe({});\n');
-    expect(esm.code, esm.text).toBe(0);
-    expect(read(esm.root, "next.config.mjs")).not.toMatch(/loupe/i);
-    expect(existsSync(join(esm.root, "loupe"))).toBe(false);
+    for (const [file, text] of [
+      ["next.config.mjs", 'import { withLoupe } from "./loupe/next.cjs";\n\nexport default withLoupe({});\n'],
+      ["next.config.js", 'const { withLoupe } = require("./loupe/next.cjs");\n\nmodule.exports = withLoupe({});\n'],
+    ] as const) {
+      const clean = await removing(file, text);
+      expect(clean.code, clean.text).toBe(0);
+      expect(read(clean.root, file)).not.toMatch(/loupe/i);
+      expect(existsSync(join(clean.root, "loupe"))).toBe(false);
+    }
 
-    const { root, code, text } = await removing("next.config.js", 'const { withLoupe } = require("./loupe/next.cjs");\n\nmodule.exports = withLoupe({});\n');
+    const { root, code, text } = await removing("next.config.js", 'const loupe = require("./loupe/next.cjs");\nconst withLoupe = loupe.withLoupe;\n\nmodule.exports = withLoupe({});\n');
     expect(code).toBe(1);
     expect(text).toContain("remove the withLoupe import and unwrap the exported config: withLoupe(<your config>) becomes <your config>");
     expect(text).toContain("next.config.js still imports Loupe, so they stay and the app still builds.");

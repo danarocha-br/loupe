@@ -2,7 +2,7 @@
 // with `--build`, a production build scanned for any trace of Loupe. Plain
 // `doctor` writes nothing at all: drift is listed, never repaired.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
 import { installText } from "../command-line.js";
@@ -558,9 +558,14 @@ function resolution(
   // Only where the app finds the layer at all: a missing one is reported above.
   const found = place.kind === "folder" ? isFile(path.join(root, app, place.nextEntry)) : packageDir(path.join(root, app), place.name) !== undefined;
   if (nextConfig !== null && found) {
-    const { how, resolves } = configImport(path.join(root, nextConfig), place.nextEntry);
+    const { how, resolves, linkedTo } = configImport(path.join(root, nextConfig), place.nextEntry);
+    const failed = `${nextConfig} can't resolve ${place.nextEntry}, loaded as ${how}`;
     if (resolves) report.ok(`${nextConfig} resolves ${place.nextEntry}, loaded as ${how}`);
-    else report.fail(`${nextConfig} can't resolve ${place.nextEntry}, loaded as ${how}`, [], ["Run loupe init."], [init]);
+    else if (linkedTo === undefined) report.fail(failed, [], ["Run loupe init."], [init]);
+    else {
+      const real = path.relative(realpathSync(root), linkedTo).split(path.sep).join("/");
+      report.fail(failed, [], [`It is a link to ${real}, and its imports are resolved from there. Put the file itself in place of the link.`]);
+    }
   }
 
   // `init` pins Loupe's version in the layer and never installs it, so an upgrade leaves the layer on
