@@ -494,7 +494,9 @@ Loupe never downgrades: when the installed version is older than the ledger's,
 It edits a config with one `export default <expression>`, in TypeScript or
 JavaScript, and a CommonJS `next.config.js` with one top-level
 `module.exports = <expression>`, which gets a `require`. For any other shape, a
-config that is a function for one, it prints the edit to make by hand.
+config that is a function for one, it prints the edit to make by hand. So it does
+for a `.mts`, `.js` or `.mjs` config that is a link into another folder, since
+Next resolves its imports from there.
 The loader is added for `next dev` only; every other phase, `next build`
 included, gets the config back untouched. By hand, it looks like this:
 
