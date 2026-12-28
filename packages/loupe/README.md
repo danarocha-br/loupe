@@ -272,7 +272,9 @@ adds the one `devDependency`, and that folder is `loupe/`, which nothing links.
 - **A build needs a full install**, dev dependencies included, as the app's own
   TypeScript and CSS tooling usually do: the root layout imports the mount.
 - **`next dev` with Loupe missing** starts without the Toolbar, and prints one
-  line saying how to get it back.
+  line saying how to get it back. If Loupe is installed while it runs, as when
+  Next installs a missing TypeScript itself, it goes on without the Toolbar
+  and says to restart it.
 
 `pnpm deploy` and Vercel haven't been tried.
 

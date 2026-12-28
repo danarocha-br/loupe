@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { adapterModule, plan } from "../generate/plan.js";
 import type { ModuleMeta } from "../meta/types.js";
 import { IN_PACKAGE } from "../layer-place.js";
-import { appFolderFiles, MISSING_LOUPE, productLayerFiles } from "./product-layer.js";
+import { appFolderFiles, INSTALLED_LATE, MISSING_LOUPE, productLayerFiles } from "./product-layer.js";
 import { touchPoints } from "./touch-points/list.js";
 
 const files = productLayerFiles({
@@ -167,6 +167,28 @@ describe("the Product layer's next.js", () => {
     const off = expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/);
     expect(bundled).toEqual({ own: true, resolve: { alias: { z: "z", "@danarocha/loupe/mount": off } } });
     expect(plain).toEqual({ resolve: { alias: { "@danarocha/loupe/mount": off } } });
+  });
+
+  // Next installs a missing TypeScript itself, and Loupe with it, between two loads of the config in one process.
+  it("stays without the Toolbar when Loupe is installed after the first load, and says once to restart next dev", () => {
+    const cwd = app("missing");
+    const { value, stderr } = run(
+      cwd,
+      `const fs = require("node:fs");
+       const load = async () => (await withLoupe({ a: 1 })("${DEV}")).turbopack.resolveAlias;
+       const got = [await load()];
+       const loupe = ${JSON.stringify(path.join(cwd, "../../node_modules/@danarocha/loupe"))};
+       fs.mkdirSync(loupe, { recursive: true });
+       fs.writeFileSync(loupe + "/next.cjs", "exports.withLoupe = () => async () => ({ loupe: true });");
+       fs.writeFileSync(loupe + "/package.json", JSON.stringify({ exports: { "./next": "./next.cjs", "./package.json": "./package.json" } }));
+       got.push(await load(), await load());
+       console.log(JSON.stringify(got));`,
+    );
+    const off = { "@danarocha/loupe/mount": "@repo/loupe/mount-off" };
+    expect(value, stderr).toEqual([off, off, off]);
+    expect(stderr).toBe(`${MISSING_LOUPE}\n${INSTALLED_LATE}\n`);
+    // The next process has it.
+    expect(run(cwd, `console.log(JSON.stringify(await withLoupe({})("${DEV}")))`).value).toEqual({ loupe: true });
   });
 
   it("puts the empty mount ahead of the app's own aliases when its webpack hook returns an array of them", () => {

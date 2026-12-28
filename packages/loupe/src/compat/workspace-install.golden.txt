@@ -399,12 +399,15 @@ const path = require("node:path");
 
 const DEV = "phase-development-server";
 
-/** Whether the line below was printed: Next can load the config more than once. */
-let said = false;
+/** Whether Loupe was missing on an earlier load, which leaves it out of this process, installed since or not. */
+let missing = false;
+
+/** The lines printed: Next can load the config more than once. */
+const said = new Set();
 
 /** Wraps the app's Next config. Loads Loupe, and adds its loader, under `next dev` only. */
 exports.withLoupe = (config) => async (phase, context) => {
-  if (phase === DEV && installed()) {
+  if (phase === DEV && !missing && installed()) {
     const loupe = require("@danarocha/loupe/next");
     return loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context);
   }
@@ -422,10 +425,15 @@ function installed() {
   }
 }
 
+function say(line) {
+  if (!said.has(line)) console.warn(line);
+  said.add(line);
+}
+
 /** The app's config, with an empty mount where the missing package's would be. */
 function withoutToolbar(app) {
-  if (!said) console.warn("[loupe] @danarocha/loupe isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.");
-  said = true;
+  say(missing && installed() ? "[loupe] @danarocha/loupe is installed now. Restart next dev to get the Toolbar." : "[loupe] @danarocha/loupe isn't installed, so next dev runs without the Toolbar. Install the repo's dependencies, devDependencies included, to get it back.");
+  missing = true;
   return {
     ...app,
     turbopack: {
