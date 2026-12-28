@@ -68,6 +68,14 @@ const app: Files = {
     "}",
     "",
   ].join("\n"),
+  // Props read out of a route's params, which are the route's own.
+  "app/docs/[lang]/[...path]/page.tsx": "export default function Page() {\n  return null;\n}\n",
+  "app/docs/[lang]/[...path]/crumbs.tsx":
+    '"use client";\n\nexport function Crumbs({ lang }: Awaited<PageProps<"/docs/[lang]/[...path]">["params"]>) {\n  return <nav lang={lang} />;\n}\n',
+  // The type of an imported image comes from `next-env.d.ts`, which Next writes with `.next`.
+  "components/logo.tsx":
+    '"use client";\n\nimport mark from "../mark.png";\n\nexport function Logo({ src = mark }: { src?: typeof mark }) {\n  return <img src={src.src} alt="" />;\n}\n',
+  "mark.png": "",
   "app/frame.tsx": '"use client";\n\nexport function Frame({ children }: LayoutProps<"/">) {\n  return <div>{children}</div>;\n}\n',
   "components/nav-link.tsx": [
     '"use client";',
@@ -145,7 +153,11 @@ describe.each([
     expect(Object.keys(meta("components/nav-link.tsx", "NavLink").props)).toEqual(["active", "to"]);
     expect(meta("app/frame.tsx", "Frame").props).toEqual({ children: text, params: object });
 
+    expect(meta("app/docs/[lang]/[...path]/crumbs.tsx", "Crumbs").props).toEqual({ lang: { editable: false, from: "repo", reason: "OPEN TEXT" }, path: object });
+    expect(meta("components/logo.tsx", "Logo").props).toMatchObject({ src: object });
+
     typegen(appDir);
+    expect(existsSync(path.join(appDir, "next-env.d.ts"))).toBe(true);
     expect(existsSync(path.join(appDir, ".next/types/routes.d.ts"))).toBe(true);
     expect(existsSync(path.join(appDir, ".next/types/link.d.ts"))).toBe(true);
     expect(generate().changes).toEqual([]);
@@ -174,5 +186,20 @@ describe("the route types generate reads", () => {
     generate();
     expect(Object.keys(meta("app/frame.tsx", "Frame").props)).toEqual(["mode", "route"]);
     expect(Object.keys(meta("app/blog/[slug]/page.tsx", "default").props)).toEqual(["params", "searchParams"]);
+  });
+
+  it("find a slot whose page ends in one of the app's own pageExtensions", () => {
+    const { generate, meta } = single({ "app/(shell)/dashboard/@notes/default.page.tsx": "export default function Default() {\n  return null;\n}\n" });
+    generate();
+    expect(Object.keys(meta("app/(shell)/dashboard/layout.tsx", "default").props)).toEqual(["children", "feed", "notes", "params", "team"]);
+  });
+
+  it("leave the repo its own types, in a file that begins much like one of Next's", () => {
+    const { generate, meta } = single({
+      "types/globals.d.ts": '// Type definitions for Next.js pages of this app\ntype Tone = "info" | "warn";\n',
+      "components/note.tsx": '"use client";\n\nexport function Note({ tone }: { tone?: Tone }) {\n  return <p data-tone={tone} />;\n}\n',
+    });
+    generate();
+    expect(meta("components/note.tsx", "Note").props).toMatchObject({ tone: { editable: true, options: ["info", "warn"] } });
   });
 });

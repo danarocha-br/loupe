@@ -392,7 +392,7 @@ class Run {
    */
   private held: (() => void) | undefined;
   /** A line about a file or a touch point was printed since the last heading. */
-  private said = false;
+  private printedItem = false;
   /** The hand edits a manual step asks for, as the Result's next steps name them. */
   private readonly edits: Step[] = [];
 
@@ -442,16 +442,16 @@ class Run {
     this.record();
   }
 
-  /** Prints `heading`, then a line for each item `reconcile` has something to say about, or one that says none did. */
+  /** Prints `heading`, then what `reconcile` prints under it, or that there was nothing to change. */
   section(heading: string, reconcile: () => void): void {
     this.io.out(heading);
-    this.said = false;
+    this.printedItem = false;
     reconcile();
-    if (!this.said) this.io.out("  Nothing to change.");
+    if (!this.printedItem) this.io.out("  Nothing to change.");
   }
 
   private item(text: string): void {
-    this.said = true;
+    this.printedItem = true;
     this.io.out(`  ${text}`);
   }
 
@@ -487,7 +487,7 @@ class Run {
     };
     if (file === "package.json" && verdict.kind !== "missing") {
       this.held = write;
-      line("·", "written last, once loupe generate has run");
+      line("·", "to update, once loupe generate has run");
     } else write();
   }
 

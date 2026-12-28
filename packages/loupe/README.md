@@ -359,6 +359,11 @@ Every generated file carries a header with a hash of its content. If one was
 edited by hand, `generate` and `--check` write nothing, name the file and exit 1.
 There is no `--force`: delete the file (or `git restore` it) and rerun.
 
+What it writes doesn't depend on `.next` or `next-env.d.ts`, which a fresh clone
+doesn't have. It reads the types Next generates there (`PageProps`,
+`LayoutProps`) from the app's folders instead, so you can run it before `next
+dev`, a build or `next typegen`.
+
 ## Locating a Proposal's call sites
 
 `locate` reads a Proposal copied from the Toolbar (the whole text, or its JSON

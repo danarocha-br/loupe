@@ -980,7 +980,7 @@ describe("upgrading by rerunning loupe init", () => {
     commit(root);
     const upgraded = await cli(root, ["init"], { version: "0.1.1" });
     expect(upgraded.code, upgraded.text).toBe(0);
-    expect(upgraded.text).toContain("Product layer packages/loupe (@repo/loupe)\n  · package.json  written last, once loupe generate has run\n\n");
+    expect(upgraded.text).toContain("Product layer packages/loupe (@repo/loupe)\n  · package.json  to update, once loupe generate has run\n\n");
     expect(upgraded.text).toContain("Touch points\n  Nothing to change.\n\n");
     expect(upgraded.text).toContain("  + package.json  updated\n");
   });
