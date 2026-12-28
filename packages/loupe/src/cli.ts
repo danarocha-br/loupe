@@ -11,7 +11,7 @@ import { metaUsage, parseMetaArgs, runMeta, summarise } from "./meta/command.js"
 import { type LayerPlace, likelyPlace } from "./layer-place.js";
 import { parseRemoveArgs, removeUsage, runRemove } from "./remove/command.js";
 import { assemble, type CommandRun, failedResult, type Result, type ResultCommand, refusedAtFlags, resultText } from "./result.js";
-import { forTerminal } from "./terminal.js";
+import { blockForTerminal, lineForTerminal } from "./terminal.js";
 import { version } from "./version.js";
 
 export type Io = {
@@ -29,6 +29,12 @@ export type Io = {
   /** Everything piped to standard input, for `loupe locate`; absent when nothing is piped. */
   read?: (limit?: number) => Promise<string>;
 };
+
+/**
+ * `Io` as the commands print through it: `out`, `err` and `ask` each print one line, whatever is in it. Text laid out
+ * over several lines goes through a block instead (`terminal.ts`).
+ */
+type Printer = Io & { outBlock: (text: string) => void; errBlock: (text: string) => void };
 
 const usage = `Usage: loupe <command>
 
@@ -100,35 +106,36 @@ function parseCheckArgs(args: readonly string[]): CheckArgs | { refused: string;
  * output carries the Result alone. Under `--json`, an error nobody expected still leaves one Result, `failed`. Its
  * message goes where the bin would print it, once: caught here, it never reaches the bin.
  */
-async function withResult(command: ResultCommand, json: boolean, io: Io, go: (out: Io["out"]) => Promise<CommandRun<Result>>): Promise<number> {
+async function withResult(command: ResultCommand, json: boolean, io: Printer, go: (out: Io["out"]) => Promise<CommandRun<Result>>): Promise<number> {
   if (!json) return (await go(io.out)).code;
   try {
     const ran = await go(io.err);
-    io.out(resultText(ran.result()));
+    io.outBlock(resultText(ran.result()));
     return ran.code;
   } catch (error) {
     io.err(errorText(error));
-    io.out(resultText(failedResult(command, version)));
+    io.outBlock(resultText(failedResult(command, version)));
     return 1;
   }
 }
 
-/** Flags a command couldn't read: said, with its usage, and with `--json` wherever it stands, a `refused` Result. */
-function refusedFlags(command: ResultCommand, args: readonly string[], lines: readonly string[], io: Io): number {
-  for (const line of lines) io.err(line);
+/** Flags a command couldn't read: said, with its usage if given, and with `--json` wherever it stands, a `refused` Result. */
+function refusedFlags(command: ResultCommand, args: readonly string[], why: string, text: string | undefined, io: Printer): number {
+  io.err(why);
+  if (text !== undefined) io.errBlock(text);
   // Refused before `--json` was reached, it is still asked for wherever it stands.
-  if (args.includes("--json")) io.out(resultText(refusedAtFlags(command, version)));
+  if (args.includes("--json")) io.outBlock(resultText(refusedAtFlags(command, version)));
   return 1;
 }
 
 /** `--help`: the usage, and with `--json` on standard error, beside an `ok` Result that read nothing. */
-function help(command: ResultCommand, json: boolean, text: string, io: Io): number {
+function help(command: ResultCommand, json: boolean, text: string, io: Printer): number {
   if (!json) {
-    io.out(text);
+    io.outBlock(text);
     return 0;
   }
-  io.err(text);
-  io.out(resultText(assemble(command, version, { outcome: "ok" }, [], [], null)));
+  io.errBlock(text);
+  io.outBlock(resultText(assemble(command, version, { outcome: "ok" }, [], [], null)));
   return 0;
 }
 
@@ -137,9 +144,9 @@ function placeHere(io: Io): LayerPlace {
   return likelyPlace(repoRootOrHere(io.cwd ?? process.cwd()));
 }
 
-async function check(args: readonly string[], io: Io): Promise<number> {
+async function check(args: readonly string[], io: Printer): Promise<number> {
   const options = parseCheckArgs(args);
-  if ("refused" in options) return refusedFlags("check", args, [options.refused, ...(options.usage ? [checkUsage(placeHere(io))] : [])], io);
+  if ("refused" in options) return refusedFlags("check", args, options.refused, options.usage && checkUsage(placeHere(io)), io);
   const { json } = options;
   if (options.help) return help("check", json, checkUsage(placeHere(io)), io);
   return withResult("check", json, io, async (out) => {
@@ -160,19 +167,24 @@ async function check(args: readonly string[], io: Io): Promise<number> {
 /** With `--json` nothing reads standard input: a question would come back in the Result, never reach a prompt. */
 const noAnswer = async () => "";
 
-/** How the CLI prints an error it didn't expect: its message alone. */
+/**
+ * How the CLI prints an error it didn't expect: its message alone, without the line break git ends one with. `err` puts it
+ * on one line, since any of it may be the checkout's.
+ */
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return (error instanceof Error ? error.message : String(error)).trimEnd();
 }
 
-/** `io`, with every line and question as a terminal can show it. */
-function escaped(io: Io): Io {
+/** `io`, with every line, question and block as a terminal can show it. */
+function escaped(io: Io): Printer {
   const { out, err, ask } = io;
   return {
     ...io,
-    out: (line) => out(forTerminal(line)),
-    err: (line) => err(forTerminal(line)),
-    ask: ask && ((question) => ask(forTerminal(question))),
+    out: (line) => out(lineForTerminal(line)),
+    err: (line) => err(lineForTerminal(line)),
+    ask: ask && ((question) => ask(lineForTerminal(question))),
+    outBlock: (text) => out(blockForTerminal(text)),
+    errBlock: (text) => err(blockForTerminal(text)),
   };
 }
 
@@ -186,13 +198,13 @@ export async function main(argv: readonly string[], io: Io): Promise<number> {
   }
 }
 
-/** One command. Whatever it prints goes through `forTerminal`; an error it didn't expect is thrown. */
+/** One command. Whatever it prints is escaped, as a line or as a block (`terminal.ts`); an error it didn't expect is thrown. */
 export async function run(argv: readonly string[], given: Io): Promise<number> {
   const io = escaped(given);
   const [first, ...rest] = argv;
 
   if (first === undefined || first === "-h" || first === "--help") {
-    io.out(usage);
+    io.outBlock(usage);
     return 0;
   }
 
@@ -207,11 +219,11 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
     const options = parseGenerateArgs(rest);
     if (typeof options === "string") {
       io.err(options);
-      io.err(generateUsage(placeHere(io)));
+      io.errBlock(generateUsage(placeHere(io)));
       return 1;
     }
     if (options.help) {
-      io.out(generateUsage(placeHere(io)));
+      io.outBlock(generateUsage(placeHere(io)));
       return 0;
     }
     try {
@@ -219,14 +231,14 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
       for (const line of result.lines) (result.ok ? io.out : io.err)(line);
       return result.ok ? 0 : 1;
     } catch (error) {
-      io.err(error instanceof Error ? error.message : String(error));
+      io.err(errorText(error));
       return 1;
     }
   }
 
   if (first === "init") {
     const options = parseInitArgs(rest);
-    if (typeof options === "string") return refusedFlags("init", rest, [options, initUsage(placeHere(io))], io);
+    if (typeof options === "string") return refusedFlags("init", rest, options, initUsage(placeHere(io)), io);
     if (options.help) return help("init", options.json, initUsage(placeHere(io)), io);
     return withResult("init", options.json, io, (out) =>
       runInit(options, {
@@ -243,7 +255,7 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
     const options = parseRemoveArgs(rest);
     // The usage names the install `remove` runs here, so it is read from the repo when asked for.
     const text = () => removeUsage(packageManagerAt(repoRootOrHere(io.cwd ?? process.cwd())), placeHere(io));
-    if (typeof options === "string") return refusedFlags("remove", rest, [options, text()], io);
+    if (typeof options === "string") return refusedFlags("remove", rest, options, text(), io);
     if (options.help) return help("remove", options.json, text(), io);
     return withResult("remove", options.json, io, (out) =>
       runRemove(options, { out, err: io.err, cwd: io.cwd ?? process.cwd(), install: io.install }),
@@ -252,7 +264,7 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
 
   if (first === "doctor") {
     const options = parseDoctorArgs(rest);
-    if (typeof options === "string") return refusedFlags("doctor", rest, [options, doctorUsage(placeHere(io))], io);
+    if (typeof options === "string") return refusedFlags("doctor", rest, options, doctorUsage(placeHere(io)), io);
     if (options.help) return help("doctor", options.json, doctorUsage(placeHere(io)), io);
     return withResult("doctor", options.json, io, (out) =>
       runDoctor(options, {
@@ -269,11 +281,11 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
     const options = parseLocateArgs(rest);
     if (typeof options === "string") {
       io.err(options);
-      io.err(locateUsage(placeHere(io)));
+      io.errBlock(locateUsage(placeHere(io)));
       return 1;
     }
     if (options.help) {
-      io.out(locateUsage(placeHere(io)));
+      io.outBlock(locateUsage(placeHere(io)));
       return 0;
     }
     return runLocate(options, { out: io.out, err: io.err, cwd: io.cwd ?? process.cwd(), read: io.read });
@@ -283,19 +295,19 @@ export async function run(argv: readonly string[], given: Io): Promise<number> {
     const options = parseMetaArgs(rest);
     if (typeof options === "string") {
       io.err(options);
-      io.err(metaUsage);
+      io.errBlock(metaUsage);
       return 1;
     }
     try {
       for (const line of summarise(runMeta(options))) io.out(line);
       return 0;
     } catch (error) {
-      io.err(error instanceof Error ? error.message : String(error));
+      io.err(errorText(error));
       return 1;
     }
   }
 
   io.err(`Unknown command: ${first}`);
-  io.err(usage);
+  io.errBlock(usage);
   return 1;
 }
