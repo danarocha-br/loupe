@@ -146,13 +146,18 @@ describe.each(LAYERS)("loupe generate into %s", (layer, argv, base) => {
 
   it("refuses the layer's own folder when it is a link out of the repo", async () => {
     const root = base();
+    expect((await cli(root, argv)).code).toBe(0);
     const outside = outsideFolder();
-    linkTo(root, layer, outside);
-    const { code, text } = await cli(root, argv);
-    expect(code).toBe(1);
-    expect(text).toContain(`${layer} is outside the repo at ${root}`);
-    expect(text).toContain(`${layer} is a link that leads out of it, or to nothing.`);
-    expect(snapshot(outside)).toEqual({});
+    renameSync(path.join(root, layer), path.join(outside, "layer"));
+    linkTo(root, layer, path.join(outside, "layer"));
+    const before = [snapshot(root), snapshot(outside)];
+    for (const flags of [[], ["--check"]]) {
+      const { code, text } = await cli(root, [...argv, ...flags]);
+      expect(code).toBe(1);
+      expect(text).toContain(`${layer} is outside the repo at ${root}`);
+      expect(text).toContain(`${layer} is a link that leads out of it, or to nothing.`);
+    }
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
   });
 
   it("writes where the layer's own folder leads when that is in the repo", async () => {
@@ -274,6 +279,42 @@ describe("loupe check, where it would record a yes", () => {
     expect([snapshot(root), snapshot(outside)]).toEqual(before);
     const { out } = await loupe(root, ["check", "--json", "--accept-untested", "bundler"]);
     expect(JSON.parse(out.join("\n"))).toMatchObject({ outcome: "refused", reason: "outside-repo" });
+  });
+});
+
+describe("loupe check, when nothing is left to accept", () => {
+  it("refuses a layer that is a link out of the repo, and does not trust its ledger", async () => {
+    const { root } = await installedRepo();
+    const outside = outsideFolder();
+    renameSync(path.join(root, "packages/loupe"), path.join(outside, "loupe"));
+    linkTo(root, "packages/loupe", path.join(outside, "loupe"));
+    const before = [snapshot(root), snapshot(outside)];
+    const { code, text } = await cli(root, ["check"]);
+    expect(text).toContain("packages/loupe is a link that leads out of the repo, or to nothing. Loupe only edits files inside it.");
+    expect(text).not.toContain("Result: works here.");
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(code).toBe(1);
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
+    const { out } = await loupe(root, ["check", "--json"]);
+    expect(JSON.parse(out.join("\n"))).toMatchObject({ outcome: "refused", reason: "outside-repo" });
+  });
+
+  it("refuses a yes recorded in a ledger a link leads out of the repo", async () => {
+    const root = committedRepo({ "apps/web/.babelrc": "{}\n" });
+    const outside = outsideFolder();
+    mkdirSync(path.join(outside, "loupe"));
+    writeFileSync(
+      path.join(outside, "loupe/loupe.ledger.json"),
+      `${JSON.stringify({ untestedAccepted: [{ app: "apps/web", item: "bundler", seen: ".babelrc", acceptedAt: "2026-01-01T00:00:00.000Z" }] }, null, 2)}\n`,
+    );
+    linkTo(root, "packages/loupe", path.join(outside, "loupe"));
+    const before = [snapshot(root), snapshot(outside)];
+    const { code, text } = await cli(root, ["check"]);
+    expect(text).toContain("packages/loupe is a link that leads out of the repo, or to nothing. Loupe only edits files inside it.");
+    expect(text).not.toContain("accepted before");
+    expect(text.endsWith("Nothing was written.")).toBe(true);
+    expect(code).toBe(1);
+    expect([snapshot(root), snapshot(outside)]).toEqual(before);
   });
 });
 
