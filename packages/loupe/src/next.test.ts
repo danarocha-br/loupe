@@ -97,6 +97,11 @@ describe("withLoupe", () => {
     });
   });
 
+  it("waits for a config that is a promise, as Next does", async () => {
+    const result = await withLoupe(Promise.resolve({ basePath: "/x" }) as object, options)(PHASE_DEVELOPMENT_SERVER);
+    expect(result).toMatchObject({ basePath: "/x", env: { LOUPE_SWITCH: "on" } });
+  });
+
   it("calls a phase-function config with the phase", async () => {
     const result = await withLoupe(
       async (phase: string) => ({ phase, turbopack: {} as { rules?: object } }),

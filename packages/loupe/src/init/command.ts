@@ -2,7 +2,7 @@
 // the four touch points and `generate`, each init-written file recorded in the
 // ledger before it is written. It never runs the package manager, so it never writes the lockfile.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type Answers, readAnswer } from "../answer-flags.js";
 import { commandText } from "../command-line.js";
@@ -10,6 +10,7 @@ import { type CheckIo, type CheckResult, checkCompatibility } from "../compat/ch
 import { resultItems } from "../compat/check-result.js";
 import { declaredRange, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { type Setup, type SetupDesignSystem, type SetupFiles, setupFiles } from "../compat/setup.js";
+import { resolvedFromFile } from "../doctor/config-import.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { linkedFolderRefusal } from "../generate/apply.js";
 import { type GenerateResult, runGenerate } from "../generate/command.js";
@@ -585,7 +586,8 @@ class Run {
   }
 
   private apply(tp: TouchPoint, text: string | undefined, line: Line, verb: string): void {
-    const applied = tp.apply(text);
+    const link = tp.id === "next-config" ? linkedAway(this.root, tp.file) : undefined;
+    const applied = link === undefined ? tp.apply(text) : { unexpected: `${tp.file} is a link to ${link}, and its imports are resolved from there.` };
     if ("unexpected" in applied) {
       this.setTouchPoint({ id: tp.id, file: tp.file, mode: "manual", sha256: null });
       this.manual += 1;
@@ -752,4 +754,16 @@ function editedFileRefusal(root: string, setup: Setup, points: readonly TouchPoi
     if (edit && !("unexpected" in tp.apply(edit.text))) return leaving;
   }
   return undefined;
+}
+
+/**
+ * The file `config`, the app's Next config, is a link to, where Next resolves its imports from that file's folder and
+ * not the app's (`doctor` checks from there too): an import of the Product layer written into it may not be found.
+ */
+function linkedAway(root: string, config: string): string | undefined {
+  const file = path.join(root, config);
+  if (!existsSync(file)) return undefined;
+  const real = resolvedFromFile(file);
+  if (real === file || path.dirname(real) === realpathSync(path.dirname(file))) return undefined;
+  return path.relative(realpathSync(root), real).split(path.sep).join("/");
 }

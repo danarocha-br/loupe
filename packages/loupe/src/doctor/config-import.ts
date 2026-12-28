@@ -17,7 +17,7 @@ export type ConfigImport = {
 
 /** `file`: the app's Next config, absolute, beside the app's package.json. `entry`: what it imports `withLoupe` from. */
 export function configImport(file: string, entry: string): ConfigImport {
-  const loaded = loadedFile(file);
+  const loaded = resolvedFromFile(file);
   const module = loadedAsModule(loaded);
   const how = module ? "an ES module" : "CommonJS";
   if (resolvesFrom(path.dirname(loaded), entry, module)) return { how, resolves: true };
@@ -30,13 +30,13 @@ export function configImport(file: string, entry: string): ConfigImport {
  * `next.config.ts` itself and runs it as a file of the app's folder. The others it leaves to Node, which goes by the
  * real file: its folder, its extension and the package.json over it. Seen on Next.js 16.3 and 16.5 (PER-548).
  */
-function loadedFile(file: string): string {
+export function resolvedFromFile(file: string): string {
   return path.extname(file) === ".ts" ? file : realpathSync(file);
 }
 
 /**
  * Next compiles a `next.config.ts` to CommonJS by default, whatever the package says, and leaves the others to Node:
- * `.mts` and `.mjs` are ES modules, and a `.js` is what the package's `type` says, or what its own syntax does where it
+ * `.mts` and `.mjs` are ES modules, a link's `.cjs` is CommonJS, and a `.js` is what the package's `type` says, or what its own syntax does where it
  * says nothing.
  */
 function loadedAsModule(file: string): boolean {

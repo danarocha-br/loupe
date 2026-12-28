@@ -309,6 +309,35 @@ describe("loupe init in a single app", () => {
       expect(doctor.text).toContain(`✓ ${file} resolves ./loupe/next.cjs, loaded as ${loaded}`);
     });
 
+    it.each<[file: string, target: string, by: string]>([
+      ["next.config.mjs", "configs/next.mjs", "export default {};\n"],
+      ["next.config.js", "configs/next.js", "module.exports = {};\n"],
+    ])("doesn't write into the file %s links to in another folder, where its import isn't found", async (file, target, text) => {
+      const root = committedRepo({ "next.config.ts": null, [target]: text }, singleApp("npm"));
+      symlinkSync(target, join(root, file));
+      commit(root, "link");
+      const init = await cli(root, ["init", ...SINGLE_YES]);
+      expect(init.code, init.text).toBe(2);
+      expect(init.text).toContain(`manual step needed: ${file} is a link to ${target}, and its imports are resolved from there.`);
+      expect(read(root, target)).toBe(text);
+    });
+
+    it("edits a config that links to a file beside it, or a TypeScript one, whose imports are found", async () => {
+      const root = committedRepo({ "next.config.ts": null, "next.shared.mjs": "export default {};\n" }, singleApp("npm"));
+      symlinkSync("next.shared.mjs", join(root, "next.config.mjs"));
+      const typescript = committedRepo({ "next.config.ts": null, "configs/next.ts": "export default {};\n" }, singleApp("npm"));
+      symlinkSync("configs/next.ts", join(typescript, "next.config.ts"));
+      for (const [at, target] of [[root, "next.shared.mjs"], [typescript, "configs/next.ts"]] as const) {
+        commit(at, "link");
+        const init = await cli(at, ["init", ...SINGLE_YES]);
+        expect(init.code, init.text).toBe(0);
+        expect(read(at, target)).toContain("export default withLoupe({});");
+        linkSingle(at);
+        const doctor = await cli(at, ["doctor"]);
+        expect(doctor.code, doctor.text).toBe(0);
+      }
+    });
+
     it("takes a CommonJS wrapper 0.2.0 recorded by hand as its own, not as drift", async () => {
       const { root } = await installed({ "next.config.ts": null, "next.config.js": `${TYPED}module.exports = nextConfig;\n` });
       const ledger = JSON.parse(read(root, APP_LEDGER));

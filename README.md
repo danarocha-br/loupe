@@ -534,7 +534,7 @@ date: it stays until you clear it or end the browser session.
 - In the browser console, check that `window.__loupe` exists. If it doesn't,
   Loupe is off: check that the dev server isn't started with `LOUPE=0`, which
   turns all of it off (the loader, the Toolbar and `window.__loupe`), and that
-  `next.config.ts` still wraps its config with `withLoupe`, which turns it on.
+  the Next config is still wrapped with `withLoupe`, which turns it on.
 - Run `/loupe:doctor` and fix what it lists.
 
 ### Everything is inspect-only

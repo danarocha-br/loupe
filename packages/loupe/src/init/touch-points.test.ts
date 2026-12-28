@@ -128,6 +128,11 @@ describe("a JavaScript Next config", () => {
     expect(applied(tp.apply(`// @ts-check\n\n${CJS}`))).toMatch(`// @ts-check\n${line}`);
     expect(applied(tp.apply(`// @ts-check\n${ESM}`))).toMatch('// @ts-check\nimport { withLoupe }');
     expect(applied(tp.apply(`"use strict";\n${CJS}`))).toMatch(`"use strict";\n${line}`);
+    // Above an import the package's sorts before, and whatever else is above the pragma.
+    expect(applied(at("next.config.mjs").apply('/* lic */\n// @ts-check\nimport path from "node:path";\nexport default {};\n'))).toMatch(
+      '// @ts-check\nimport { withLoupe } from "@repo/loupe/next";\nimport path',
+    );
+    expect(applied(tp.apply(`#!/usr/bin/env node\n${CJS}`))).toMatch(`#!/usr/bin/env node\n${line}`);
     // A header that is no pragma is left below, as in a TypeScript config.
     expect(applied(tp.apply(`// ours\n${CJS}`))).toMatch(`${line}// ours\n`);
   });
@@ -142,8 +147,9 @@ describe("a JavaScript Next config", () => {
     ["set property by property", "exports.reactStrictMode = true;\n", "doesn't set its config in one top-level"],
     ["set in a chain", "exports = module.exports = {};\n", "doesn't set its config in one top-level"],
     ["no export", "const nextConfig = {};\n", "doesn't set its config in one top-level"],
-    ["another withLoupe", "function withLoupe() {}\nmodule.exports = {};\n", "already imports a withLoupe."],
-    ["another withLoupe, taken from an object", "const { a: withLoupe } = {};\nmodule.exports = {};\n", "already imports a withLoupe."],
+    ["another withLoupe", "function withLoupe() {}\nmodule.exports = {};\n", "already uses the name withLoupe."],
+    ["another withLoupe, below the top level", "if (true) {\n  var withLoupe = 1;\n}\nmodule.exports = {};\n", "already uses the name withLoupe."],
+    ["another property of module", "module[\"id\"] = 1;\n", "doesn't set its config in one top-level"],
   ])("leaves a CommonJS one to a person: %s", (_shape, text, why) => {
     const result = at("next.config.js").apply(text);
     expect("unexpected" in result && result.unexpected).toContain(why);
@@ -195,6 +201,8 @@ describe("a JavaScript Next config", () => {
     ["CommonJS, no semicolons and no last newline", "next.config.js", "const nextConfig = {}\n\nmodule.exports = nextConfig"],
     ["CommonJS, CRLF", "next.config.js", CJS.replaceAll("\n", "\r\n")],
     ["CommonJS, CRLF and // @ts-check", "next.config.js", `// @ts-check\n"use strict";\n${CJS}`.replaceAll("\n", "\r\n")],
+    ["CommonJS, a #! line", "next.config.js", `#!/usr/bin/env node\n${CJS}`],
+    ["an ES module, a header above // @ts-check and an import", "next.config.mjs", `/* lic */\n\n// @ts-check\nimport path from "node:path";\n${ESM}`],
     ["CommonJS, a byte order mark", "next.config.js", withBom(CJS)],
   ];
   it.each(roundTrips)("gives back the original bytes: %s", (_shape, file, original) => {

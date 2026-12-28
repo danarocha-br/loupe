@@ -185,7 +185,7 @@ exports.withLoupe = (config) => async (phase, context) => {
     const loupe = require("${NPM_PACKAGE}/next");
     return ${open}loupe.withLoupe(config, { adaptList: path.join(__dirname, "adapt-list.json") })(phase, context)${close};
   }
-  const app = typeof config === "function" ? await config(phase, context) : config;
+  const app = typeof config === "function" ? await config(phase, context) : await config;
   return phase === DEV ? withoutToolbar(app) : app;
 };
 

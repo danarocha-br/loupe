@@ -61,7 +61,7 @@ export function withLoupe<C extends Config>(
   options: LoupeOptions,
 ): (phase: string, context?: unknown) => Promise<C> {
   return async (phase, context) => {
-    const base = typeof config === "function" ? await config(phase, context) : config;
+    const base = typeof config === "function" ? await config(phase, context) : await config;
     if (phase !== PHASE_DEVELOPMENT_SERVER) return base;
     if (process.env.LOUPE === "0") return { ...base, env: { ...base.env, [SWITCH_ENV]: "off" } };
 

@@ -26,26 +26,28 @@ const isWithLoupeCall = (n: ts.Node) => ts.isCallExpression(n) && isIdentifier(n
 /** The touch point in `file`, the app's next.config. */
 export function nextConfig(file: string, place: LayerPlace): TouchPoint {
   const { nextEntry } = place;
-  const nextImport = `import { withLoupe } from "${nextEntry}";`;
-  const nextRequire = `const { withLoupe } = require("${nextEntry}");`;
+  /** The edit in an ES module or TypeScript config, and in a CommonJS one. */
+  const esModule = { commonJs: false, importLine: `import { withLoupe } from "${nextEntry}";`, exported: "default export", exporting: "export default" };
+  const required = { commonJs: true, importLine: `const { withLoupe } = require("${nextEntry}");`, exported: "exported config", exporting: "module.exports =" };
+  const formOf = (text: string) => (isCommonJs(file, text) ? required : esModule);
   const tp: TouchPoint = {
     id: "next-config",
     role: "imports-layer",
     file,
     applyByHand(text) {
-      // Only a single app's step has the CommonJS form: what a workspace install prints stays as it was.
-      const required = place.kind === "folder" && text !== undefined && isCommonJs(file, text);
+      // A workspace's step has the ES module form alone, also for a CommonJS config, as it always had.
+      const { importLine, exported, exporting } = place.kind === "folder" && text !== undefined ? formOf(text) : esModule;
       return [
         `In ${file}, import withLoupe:`,
-        `  ${required ? nextRequire : nextImport}`,
-        `and make it the outermost wrapper of the ${required ? "exported config" : "default export"}:`,
-        `  ${required ? "module.exports =" : "export default"} withLoupe(<your config>);`,
+        `  ${importLine}`,
+        `and make it the outermost wrapper of the ${exported}:`,
+        `  ${exporting} withLoupe(<your config>);`,
       ];
     },
     revertByHand: `remove the withLoupe import and unwrap the ${place.kind === "folder" ? "exported config" : "default export"}: withLoupe(<your config>) becomes <your config>`,
     find(text) {
       const sf = parse(file, text);
-      const commonJs = isCommonJs(file, text);
+      const { commonJs, importLine } = formOf(text);
       const imp = importOf(sf, commonJs, nextEntry);
       const call = findNode(sf, isWithLoupeCall);
       if (!imp && !call) return undefined;
@@ -53,7 +55,7 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
       const outer = exported ? unwrap(exported) : undefined;
       const exact =
         imp !== undefined &&
-        canonical(imp, sf) === canonicalImport(commonJs ? nextRequire : nextImport) &&
+        canonical(imp, sf) === canonicalImport(importLine) &&
         outer !== undefined &&
         outer === call &&
         ts.isCallExpression(outer) &&
@@ -67,8 +69,9 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
     apply(text) {
       if (text === undefined) return { unexpected: `${file} doesn't exist.` };
       const sf = parse(file, text);
-      if (bindsName(sf, "withLoupe") || declaresName(sf, "withLoupe")) return { unexpected: `${file} already imports a withLoupe.` };
-      const commonJs = isCommonJs(file, text);
+      if (bindsName(sf, "withLoupe")) return { unexpected: `${file} already imports a withLoupe.` };
+      if (findNode(sf, (n) => isIdentifier(n, "withLoupe"))) return { unexpected: `${file} already uses the name withLoupe.` };
+      const { commonJs, importLine, exported } = formOf(text);
       const expr = commonJs ? onlyModuleExports(sf) : onlyDefaultExport(sf);
       if (!expr) {
         return {
@@ -83,11 +86,11 @@ export function nextConfig(file: string, place: LayerPlace): TouchPoint {
       }
       const start = expr.getStart(sf);
       const wrapped = `${text.slice(0, start)}withLoupe(${text.slice(start, expr.end)})${text.slice(expr.end)}`;
-      const withImport = insertImport(wrapped, parse(file, wrapped), commonJs ? nextRequire : nextImport, nextEntry);
-      return { text: withImport, summary: `wrapped the ${commonJs ? "exported config" : "default export"} in withLoupe` };
+      const withImport = insertImport(wrapped, parse(file, wrapped), importLine, nextEntry);
+      return { text: withImport, summary: `wrapped the ${exported} in withLoupe` };
     },
     revert(text) {
-      return revertToCandidate(tp, text, candidates(file, text, nextEntry), `unwrapped the ${isCommonJs(file, text) ? "exported config" : "default export"} and removed the withLoupe import`);
+      return revertToCandidate(tp, text, candidates(file, text, nextEntry), `unwrapped the ${formOf(text).exported} and removed the withLoupe import`);
     },
   };
   return asideFromBom(tp);
@@ -105,25 +108,13 @@ function isCommonJs(file: string, text: string): boolean {
 function importOf(sf: ts.SourceFile, commonJs: boolean, nextEntry: string): ts.Statement | undefined {
   if (!commonJs) return findImport(sf, "withLoupe", nextEntry);
   return sf.statements.find((s) => {
-    if (!ts.isVariableStatement(s) || !declares(s, "withLoupe")) return false;
+    if (!ts.isVariableStatement(s) || !findNode(s, (n) => isIdentifier(n, "withLoupe"))) return false;
     const [only, ...others] = s.declarationList.declarations;
     const from = only?.initializer;
     if (others.length > 0 || !from || !ts.isCallExpression(from) || !isIdentifier(from.expression, "require")) return false;
     const [entry] = from.arguments;
     return entry !== undefined && ts.isStringLiteral(entry) && entry.text === nextEntry;
   });
-}
-
-/** Whether a top-level statement other than an import declares `name`, so an import of it would be a second one. */
-function declaresName(sf: ts.SourceFile, name: string): boolean {
-  return sf.statements.some((s) => declares(s, name));
-}
-
-function declares(statement: ts.Statement, name: string): boolean {
-  if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) return statement.name?.text === name;
-  const binds = (n: ts.BindingName): boolean =>
-    ts.isIdentifier(n) ? n.text === name : n.elements.some((e) => ts.isBindingElement(e) && binds(e.name));
-  return ts.isVariableStatement(statement) && statement.declarationList.declarations.some((d) => binds(d.name));
 }
 
 /** The value of the file's one default export, when it is written `export default <expression>`. */
@@ -142,7 +133,10 @@ function onlyDefaultExport(sf: ts.SourceFile): ts.Expression | undefined {
 
 const isModuleExports = (n: ts.Node) =>
   (ts.isPropertyAccessExpression(n) && isIdentifier(n.expression, "module") && n.name.text === "exports") ||
-  (ts.isElementAccessExpression(n) && isIdentifier(n.expression, "module"));
+  (ts.isElementAccessExpression(n) &&
+    isIdentifier(n.expression, "module") &&
+    ts.isStringLiteralLike(n.argumentExpression) &&
+    n.argumentExpression.text === "exports");
 
 /** `exports` as a value: not a property's name, as in `config.exports` or `{ exports: … }`. */
 const isBareExports = (n: ts.Node) =>
@@ -181,10 +175,11 @@ function candidates(file: string, text: string, nextEntry: string): Candidates {
   const importRange = lines(text, imp.getStart(sf), imp.end);
   const callRange: Range = [call.getStart(sf), call.end];
   // Everything between the parentheses as written, then the bare argument.
-  const between = cut(text, [importRange, callRange], ["", text.slice(call.arguments.pos, call.arguments.end)]);
+  const inside = text.slice(call.arguments.pos, call.arguments.end);
+  const between = cut(text, [importRange, callRange], ["", inside]);
   const bare = cut(text, [importRange, callRange], ["", text.slice(arg.getStart(sf), arg.end)]);
   // An import put in after a statement brought the newline above it. What follows on its line, a comment say, was that statement's.
   const start = imp.getStart(sf);
-  const afterStatement = cut(text, [[text[start - 1] === "\n" ? start - 1 : start, imp.end], callRange], ["", text.slice(call.arguments.pos, call.arguments.end)]);
+  const afterStatement = cut(text, [[text[start - 1] === "\n" ? start - 1 : start, imp.end], callRange], ["", inside]);
   return { candidates: [between, bare, afterStatement], fallback: between };
 }
