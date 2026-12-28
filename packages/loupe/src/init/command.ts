@@ -298,13 +298,15 @@ export async function runInit(options: InitOptions, io: InitIo): Promise<InitRun
     for (const tp of points) run.adopt(tp);
     if (!run.wrote && run.manual === 0) io.out("  Nothing to adopt.");
   } else {
-    io.out(place.title);
-    for (const [file, content] of files) run.productFile(file, content);
+    run.section(place.title, () => {
+      for (const [file, content] of files) run.productFile(file, content);
+    });
     if (run.problems > 0) return end(...run.finish());
 
     io.out("");
-    io.out("Touch points");
-    for (const tp of points) run.touchPoint(tp);
+    run.section("Touch points", () => {
+      for (const tp of points) run.touchPoint(tp);
+    });
   }
   io.out("");
 
@@ -389,6 +391,8 @@ class Run {
    * names this Loupe gives the Adapters, and a `generate` that refuses leaves the list with an older Loupe's.
    */
   private held: (() => void) | undefined;
+  /** A line about a file or a touch point was printed since the last heading. */
+  private printedItem = false;
   /** The hand edits a manual step asks for, as the Result's next steps name them. */
   private readonly edits: Step[] = [];
 
@@ -438,12 +442,25 @@ class Run {
     this.record();
   }
 
+  /** Prints `heading`, then what `reconcile` prints under it, or that there was nothing to change. */
+  section(heading: string, reconcile: () => void): void {
+    this.io.out(heading);
+    this.printedItem = false;
+    reconcile();
+    if (!this.printedItem) this.io.out("  Nothing to change.");
+  }
+
+  private item(text: string): void {
+    this.printedItem = true;
+    this.io.out(`  ${text}`);
+  }
+
   productFile(file: string, content: string): void {
     const repoPath = `${this.place.path}/${file}`;
     const want = fileHash(content);
     const entry = this.ledger.files?.find((f) => f.path === file);
     const verdict = judgeLayerFile(this.root, repoPath, entry);
-    const line = (mark: string, what: string) => this.io.out(`  ${mark} ${file.padEnd(14)}${what}`);
+    const line = (mark: string, what: string) => this.item(`${mark} ${file.padEnd(14)}${what}`);
 
     if (verdict.kind !== "missing" && fileHash(verdict.text) === want) {
       if (entry?.sha256 !== want) {
@@ -468,8 +485,10 @@ class Run {
       if (file === "package.json") this.layerPackageJsonChanged = true;
       line("+", verdict.kind === "missing" ? (entry ? "restored" : "written") : "updated");
     };
-    if (file === "package.json" && verdict.kind !== "missing") this.held = write;
-    else write();
+    if (file === "package.json" && verdict.kind !== "missing") {
+      this.held = write;
+      line("·", "to update, once loupe generate has run");
+    } else write();
   }
 
   /** Writes the Product layer's package.json, where one there before waited for `generate`. */
@@ -556,7 +575,7 @@ class Run {
 
   /** A line about `tp`: a mark, then what happened to it. */
   private lineFor(tp: TouchPoint): Line {
-    return (mark, what) => this.io.out(`  ${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
+    return (mark, what) => this.item(`${mark} ${tp.id.padEnd(13)}${tp.file}: ${what}`);
   }
 
   /** The ignored layout, when this is the root layout and the mount would have to be made: said instead, not made. */

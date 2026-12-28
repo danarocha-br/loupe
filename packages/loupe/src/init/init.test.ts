@@ -972,6 +972,18 @@ describe("upgrading by rerunning loupe init", () => {
     expect(lock.code).toBe(1);
     expect(lock.text).toContain("commit the version bump, then rerun loupe init.");
   });
+
+  // The layer's package.json pins Loupe, so an upgrade writes it, after everything else.
+  it("says on an upgrade what each part of the install takes, with no heading left empty", async () => {
+    const { root } = await installedRepo({ at: "0.1.0" });
+    bump(root, "0.1.1");
+    commit(root);
+    const upgraded = await cli(root, ["init"], { version: "0.1.1" });
+    expect(upgraded.code, upgraded.text).toBe(0);
+    expect(upgraded.text).toContain("Product layer packages/loupe (@repo/loupe)\n  · package.json  to update, once loupe generate has run\n\n");
+    expect(upgraded.text).toContain("Touch points\n  Nothing to change.\n\n");
+    expect(upgraded.text).toContain("  + package.json  updated\n");
+  });
 });
 
 // An older init looked for the layout under src/app too, beside an app/ that Next.js reads instead: it ignores src/app

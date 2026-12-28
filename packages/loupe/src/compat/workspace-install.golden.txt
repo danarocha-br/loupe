@@ -495,8 +495,10 @@ Compatibility check — apps/web
 Result: works here.
 
 Product layer packages/loupe (@repo/loupe)
+  Nothing to change.
 
 Touch points
+  Nothing to change.
 
 Coverage: 1 Adapters · 0 Inspect only · 1 skipped by shape
   Skipped by shape: 1 default-export
@@ -779,8 +781,10 @@ Compatibility check — apps/web
 Result: works here, with 2 untested items, accepted before.
 
 Product layer packages/loupe (@repo/loupe)
+  Nothing to change.
 
 Touch points
+  Nothing to change.
 
 Coverage: 1 Adapters · 0 Inspect only · 2 skipped by shape
   Skipped by shape: 2 default-export
