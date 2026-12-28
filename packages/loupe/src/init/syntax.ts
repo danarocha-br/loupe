@@ -112,6 +112,7 @@ function importsName(decl: ts.ImportDeclaration, name: string): boolean {
  * Where a new import goes. A package's: before the first package import that sorts
  * after it, so a sorted block stays sorted; else after the last import, else
  * after any directive. Side-effect and relative imports are skipped. A relative import goes after the last import.
+ * A CommonJS file has no import, so a `require` line goes after its directives, else at the top.
  */
 export function insertImport(text: string, sf: ts.SourceFile, line: string, from: string): string {
   const imports = sf.statements.filter(ts.isImportDeclaration);
@@ -135,7 +136,15 @@ export function insertImport(text: string, sf: ts.SourceFile, line: string, from
   }
   const last = imports.at(-1) ?? directives(sf).at(-1);
   if (last) return `${text.slice(0, last.end)}\n${line}${text.slice(last.end)}`;
-  return `${line}\n${text}`;
+  const top = checkPragmaEnd(text);
+  return `${text.slice(0, top)}${line}\n${text.slice(top)}`;
+}
+
+/** Where the line of a leading `// @ts-check` (or `@ts-nocheck`) ends: TypeScript reads one only above all code. */
+function checkPragmaEnd(text: string): number {
+  const pragma = ts.getLeadingCommentRanges(text, 0)?.filter((c) => /^\/\/\/?\s*@ts-(no)?check\b/.test(text.slice(c.pos, c.end))).at(-1);
+  const eol = pragma ? text.indexOf("\n", pragma.end) : -1;
+  return eol + 1;
 }
 
 function directives(sf: ts.SourceFile): ts.Statement[] {

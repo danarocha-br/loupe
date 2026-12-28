@@ -104,9 +104,10 @@ A few more things to know:
   pnpm). When two of them disagree, or there is none, the check stops and says
   what to fix. It doesn't read `devEngines`. In an npm workspace the app has to
   be one of the packages `workspaces` lists: one at the root isn't found yet.
-- **`next.config` must be TypeScript** (`next.config.ts` or `.mts`). With a
-  `.js` or `.mjs` config, the install can't make that edit itself and shows you
-  the snippet to add instead (see [Install](#install)).
+- **`next.config` can be TypeScript or JavaScript**, as an ES module or as
+  CommonJS (`module.exports = …`). When it has another shape, such as a function
+  as its export, the install can't make that edit itself and shows you the
+  snippet to add instead (see [Install](#install)).
 - **The check covers your setup, not each component.** Which components and
   props can be changed is reported after the install, as Coverage in the
   Toolbar (for example "4 editable props · 3 inspect only", with a reason for
@@ -344,11 +345,11 @@ config. It never edits a component or a page.
 | File | The edit |
 | -- | -- |
 | `<app>/package.json` | Adds `@repo/loupe`, from the workspace, to `dependencies`, and `@danarocha/loupe`, at an exact version, to `devDependencies`. |
-| `<app>/next.config.ts` | Imports `withLoupe` from `@repo/loupe/next` and wraps the default export: `export default withLoupe(nextConfig)`. It adds Loupe's loader to `next dev` only. |
+| `<app>/next.config.ts`, or `.mts`, `.js` or `.mjs` | Imports `withLoupe` from `@repo/loupe/next` and wraps the default export: `export default withLoupe(nextConfig)`. A CommonJS config requires it, and gets `module.exports = withLoupe(nextConfig)`. It adds Loupe's loader to `next dev` only. |
 | `<app>/app/layout.tsx` | Imports `LoupeMount` from `@repo/loupe/mount` and adds `{process.env.NODE_ENV === "development" && <LoupeMount />}` as the last item in `<body>`. |
 | The root Biome config (`biome.jsonc`, else `biome.json`), only if there is one | Adds `"!packages/loupe"` to `files.includes`, with a comment above it, so the formatter leaves Loupe's files alone. |
 
-When a file doesn't have the expected shape, such as a `next.config.mjs`, or a
+When a file doesn't have the expected shape, such as a Next config that is a function, or a
 Biome config with no `files.includes` list, the install shows you the snippet
 for that file instead of editing it.
 
@@ -377,7 +378,7 @@ so. The edits are the same four, with other names:
 | File | The edit |
 | -- | -- |
 | `package.json` | Adds one package, `@danarocha/loupe`, at an exact version, to `devDependencies`. |
-| `next.config.ts` | Imports `withLoupe` from `./loupe/next.cjs`, and wraps the default export. |
+| `next.config.ts`, or `.mts`, `.js` or `.mjs` | Imports `withLoupe` from `./loupe/next.cjs`, or requires it in a CommonJS config, and wraps the exported config. |
 | `app/layout.tsx`, or `src/app/layout.tsx` | Imports `LoupeMount` from `@danarocha/loupe/mount`, and adds it as the last item in `<body>`. |
 | The Biome config, only if there is one | Adds `"!loupe"` to `files.includes`. |
 

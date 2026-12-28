@@ -57,7 +57,7 @@ export const EXIT_MANUAL = 2;
 export const initUsage = (place: LayerPlace) => `Usage: loupe init [options]
 
 Runs the compatibility check, creates the Product layer (${place.shown}),
-makes four edits (the app's package.json, next.config.ts, the root layout and the
+makes four edits (the app's package.json and Next config, the root layout and the
 Biome config), then runs loupe generate. Each edit is recorded in ${place.ledger}.
 A rerun writes only what is missing; with a newer Loupe installed, it upgrades
 the install. Loupe never writes the lockfile.

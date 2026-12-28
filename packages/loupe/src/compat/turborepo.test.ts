@@ -9,7 +9,7 @@ import { generateCommand } from "../layer-status.js";
 import { howToApply } from "../proposal/types.js";
 import { version } from "../version.js";
 import { bump, cli, commit, committedRepo, type Files, git, LEDGER, snapshot } from "./repo.fixture.js";
-import { linkHoisted, turborepo, turborepoStarterRepo, turborepoTsConfigRepo } from "./turborepo.fixture.js";
+import { linkHoisted, turborepo, turborepoRepo, turborepoStarterRepo } from "./turborepo.fixture.js";
 
 const NPM_INSTALL = { argv: ["npm", "install"], cwd: "." };
 const APP = ["--app", "apps/web"];
@@ -19,9 +19,9 @@ const YES = [...APP, "--accept-untested", "workspace,designSystem"];
 const read = (root: string, file: string) => readFileSync(join(root, file), "utf8");
 const json = (root: string, file: string) => JSON.parse(read(root, file));
 
-/** The starter with Loupe installed, its Next config in TypeScript, and `npm install` run after `init`; all committed. */
+/** The starter with Loupe installed, and `npm install` run after `init`; all committed. */
 async function installed(): Promise<string> {
-  const root = turborepo({}, turborepoTsConfigRepo);
+  const root = turborepo();
   const init = await cli(root, ["init", ...YES]);
   if (init.code !== 0) throw new Error(init.text);
   linkHoisted(root);
@@ -104,7 +104,7 @@ describe("the check on Turborepo's starter, made with npm", () => {
 
 describe("loupe init on it", () => {
   it("writes ranges npm takes, and says to run npm install", async () => {
-    const root = turborepo({}, turborepoTsConfigRepo);
+    const root = turborepo();
     const { code, text } = await cli(root, ["init", ...YES]);
     expect(code, text).toBe(0);
     expect(text).toContain("Next: run npm install to link @repo/loupe. Loupe never writes the lockfile.");
@@ -116,12 +116,16 @@ describe("loupe init on it", () => {
     expect(json(root, "packages/loupe/package.json").dependencies).toMatchObject({ "@repo/ui": "*", react: "19.2.8" });
     for (const file of ["apps/web/package.json", "packages/loupe/package.json"]) expect(read(root, file)).not.toContain("workspace:");
     expect(read(root, "apps/web/app/layout.tsx")).toContain("<LoupeMount");
+    expect(read(root, "apps/web/next.config.js")).toBe(
+      `import { withLoupe } from "@repo/loupe/next";\n${turborepoRepo["apps/web/next.config.js"]}`.replace("default nextConfig", "default withLoupe(nextConfig)"),
+    );
     expect(json(root, "packages/loupe/adapt-list.json").designSystem).toEqual(["packages/ui"]);
     expect(git(root, "status", "--porcelain", "package-lock.json")).toBe("");
   });
 
-  it("leaves the starter's next.config.js to a manual step, which --adopt records", async () => {
-    const [root, twin] = [turborepo(), turborepo()];
+  it("leaves a next.config.js that exports a function to a manual step, which --adopt records", async () => {
+    const files: Files = { "apps/web/next.config.js": "export default () => ({});\n" };
+    const [root, twin] = [turborepo(files), turborepo(files)];
     const { result, code } = await resultJson("init", root, YES, twin);
     expect(code).toBe(2);
     expect(result).toMatchObject({ outcome: "manual-step", installCommand: NPM_INSTALL });
@@ -131,7 +135,7 @@ describe("loupe init on it", () => {
 
     writeFileSync(
       join(root, "apps/web/next.config.js"),
-      'import { withLoupe } from "@repo/loupe/next";\n\nconst nextConfig = {};\n\nexport default withLoupe(nextConfig);\n',
+      'import { withLoupe } from "@repo/loupe/next";\n\nexport default withLoupe(() => ({}));\n',
     );
     const adopted = await cli(root, ["init", ...YES, "--adopt"]);
     expect(adopted.code, adopted.text).toBe(0);
@@ -184,7 +188,7 @@ describe("loupe doctor on it", () => {
 
 describe("loupe remove on it", () => {
   it("takes everything out and runs npm install", async () => {
-    const root = turborepo({}, turborepoTsConfigRepo);
+    const root = turborepo();
     const start = git(root, "rev-parse", "HEAD").trim();
     expect((await cli(root, ["init", ...YES])).code).toBe(0);
     linkHoisted(root);
@@ -281,7 +285,7 @@ describe("a repo that no longer says which package manager installs it", () => {
     const paths = { root, adaptList: join(root, "packages/loupe/adapt-list.json"), app: join(root, "apps/web") };
     const bin = (at: string) => ({ [`${at}/node_modules/.bin/loupe`]: "" });
     expect(generateCommand(paths)).toBe("cd apps/web && ./node_modules/.bin/loupe generate");
-    const hoisted = committedRepo({ ...bin("."), "yarn.lock": "" }, turborepoTsConfigRepo);
+    const hoisted = committedRepo({ ...bin("."), "yarn.lock": "" }, turborepoRepo);
     expect(generateCommand({ root: hoisted, adaptList: join(hoisted, "packages/loupe/adapt-list.json"), app: join(hoisted, "apps/web") })).toBe(
       "cd apps/web && ../../node_modules/.bin/loupe generate",
     );
