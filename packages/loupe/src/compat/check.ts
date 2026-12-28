@@ -64,7 +64,7 @@ export type OpenQuestion = Several | { of: "untested"; items: Item[] };
  * - `unsupported`: an item is unsupported, or detection found nothing Loupe can install on;
  * - `bad-flag`: a folder or item key the caller named names nothing here;
  * - `unusable-ledger`: the ledger can't be read;
- * - `outside-repo`: a link leads the ledger, where a yes is recorded, out of the repo;
+ * - `outside-repo`: a link leads the ledger out of the repo;
  * - `declined`: a no, or the caller's `proceed`.
  */
 export type Stopped =
@@ -235,6 +235,12 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
     io.err(error.message);
     return { ok: false, root, app: appDir, setup, stopped: { by: "unusable-ledger" } };
   }
+  const outside = layerRefusal(root, place.ledger);
+  if (outside !== undefined) {
+    io.err(outside);
+    if (opts.mode !== "report") io.out(NOTHING_WRITTEN);
+    return { ok: false, root, app: appDir, setup, stopped: { by: "outside-repo" } };
+  }
 
   // The folder is the app's at the root, and another app's Next config wouldn't find it.
   if (place.kind === "folder" && appDir !== ".") {
@@ -297,12 +303,6 @@ export async function checkCompatibility(opts: CheckOptions): Promise<CheckResul
   }
   io.out(`Result: works here, with ${untestedCount(untested.length)}.`);
   if (!goesOn()) return stopped;
-  const outside = layerRefusal(root, place.ledger);
-  if (outside !== undefined) {
-    io.err(outside);
-    io.out(NOTHING_WRITTEN);
-    return { ok: false, ...known, stopped: { by: "outside-repo" } };
-  }
   if (acceptKeys === undefined) {
     if (!asks) {
       io.out(NOTHING_WRITTEN);

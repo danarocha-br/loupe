@@ -98,7 +98,7 @@ export function runGenerate(options: GenerateOptions, cwd: string): GenerateResu
   // repo is taken: the layer is where it leads.
   const outside = `${options.out === undefined ? outDir : `--out ${options.out}`} is outside the repo at ${repoRoot}`;
   if (leadsOut(outDir)) throw new Error(outside);
-  const leaving = options.check ? undefined : linkLeadingOut(repoRoot, outDir);
+  const leaving = linkLeadingOut(repoRoot, outDir);
   if (leaving !== undefined) {
     throw new Error(`${outside}: ${leaving} is a link that leads out of it, or to nothing. Put the folder in the repo, then run it again.`);
   }
