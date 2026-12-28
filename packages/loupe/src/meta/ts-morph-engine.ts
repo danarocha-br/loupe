@@ -1,6 +1,7 @@
 import type * as tsm from "ts-morph";
 import { stateSiblingName } from "../state-prop.js";
 import { componentFunction, destructureDefaults, hasUseClient, shapeOf } from "./ast.js";
+import { addRouteTypes, ignoreNextTypes } from "./next-route-types.js";
 import {
   combineDefaults,
   finishProp,
@@ -23,12 +24,16 @@ type Ns = typeof tsm;
 /** Builds a program from the product's tsconfig and reads every module in `sources`. */
 export function extractWithTsMorph(ns: Ns, sources: SourceSet): ModuleMeta[] {
   const project = new ns.Project({
-    // The tsconfig's own files stay in: ambient `.d.ts` files change types.
     tsConfigFilePath: sources.tsconfig,
+    skipAddingFilesFromTsConfig: true,
     // The program resolves imports itself; ts-morph wrapping them is slow.
     skipFileDependencyResolution: true,
   });
+  ignoreNextTypes(project);
+  // The tsconfig's own files stay in: ambient `.d.ts` files change types.
+  project.addSourceFilesFromTsConfig(sources.tsconfig);
   for (const file of sources.files) if (!project.getSourceFile(file)) project.addSourceFileAtPath(file);
+  addRouteTypes(ns, project, sources.root);
   const reader = new ModuleReader(ns, project, sources);
   return sources.files.flatMap((file) => {
     const meta = reader.module(project.getSourceFileOrThrow(file));

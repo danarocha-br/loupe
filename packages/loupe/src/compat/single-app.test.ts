@@ -254,6 +254,8 @@ describe("loupe init in a single app", () => {
     const { code, text } = await cli(root, ["init", ...SINGLE_YES]);
     expect(code, text).toBe(0);
     expect(text).toContain(`Upgraded from Loupe 0.0.9 to ${version}.`);
+    // Only the ledger moves, and each part says so.
+    expect(text).toContain("Product layer loupe/ (a folder in the app)\n  Nothing to change.\n\nTouch points\n  Nothing to change.\n\n");
     expect(text).not.toContain("Next: run");
     // Nothing to install, so no lockfile; what it wrote is still to commit.
     expect(text).toContain(`Then commit what isn't committed yet:\n  ${APP_LEDGER}`);
