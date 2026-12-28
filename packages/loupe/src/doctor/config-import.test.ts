@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -60,5 +60,52 @@ describe("the Next config's import of the Product layer", () => {
     const without = app("next.config.ts", undefined, ESM, {}, []);
     vi.stubEnv("NODE_PATH", elsewhere);
     expect(configImport(without).resolves).toBe(false);
+  });
+
+  /** The config moved to a folder beside the app's, with a link left in its place, as a config shared by several apps is. */
+  function linked(file: string, type?: string): { link: string; real: string } {
+    const shared = mkdtempSync(path.join(tmpdir(), "loupe-shared-"));
+    temps.push(shared);
+    const real = path.join(realpathSync(shared), path.basename(file));
+    renameSync(file, real);
+    symlinkSync(real, file);
+    writeFileSync(path.join(shared, "package.json"), JSON.stringify({ name: "shared", type }));
+    return { link: file, real };
+  }
+
+  // Next runs the TypeScript it compiles as a file of the app's folder, and Node loads the others as the real file.
+  it("is looked for from the link's folder for a next.config.ts, and from the real file's for the others", () => {
+    expect(configImport(linked(app("next.config.ts", undefined, ESM)).link)).toEqual({ how: "CommonJS", resolves: true });
+    for (const [config, type, text, how] of [
+      ["next.config.mts", undefined, ESM, "an ES module"],
+      ["next.config.mjs", undefined, ESM, "an ES module"],
+      ["next.config.js", "module", ESM, "an ES module"],
+      ["next.config.js", undefined, CJS, "CommonJS"],
+    ] as const) {
+      const { link, real } = linked(app(config, type, text), type);
+      expect(configImport(link), config).toEqual({ how, resolves: false, linkedTo: real });
+    }
+  });
+
+  it("resolves through a link to a file under the app, and doesn't blame a link for a layer that isn't there", () => {
+    for (const files of [["next.js"], []]) {
+      const config = app("next.config.mjs", undefined, ESM, { exports: EXPORTS }, files);
+      const real = path.join(path.dirname(config), "config/next.mjs");
+      mkdirSync(path.dirname(real));
+      renameSync(config, real);
+      symlinkSync("config/next.mjs", config);
+      expect(configImport(config)).toEqual({ how: "an ES module", resolves: files.length > 0 });
+    }
+  });
+
+  it("reads a linked .js by the type of the package its real file is in", () => {
+    const { link, real } = linked(app("next.config.js", "commonjs", ESM), "module");
+    expect(configImport(link)).toEqual({ how: "an ES module", resolves: false, linkedTo: real });
+    const deep = app("next.config.js", "commonjs", ESM);
+    mkdirSync(path.join(path.dirname(real), "configs"));
+    const inside = path.join(path.dirname(real), "configs/next.config.js");
+    renameSync(deep, inside);
+    symlinkSync(inside, deep);
+    expect(configImport(deep).how).toBe("an ES module");
   });
 });
