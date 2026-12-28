@@ -1,0 +1,112 @@
+name: windows-trial
+
+# Temporary (PER-574): what of Loupe works on Windows. Removed before the pull request.
+
+on:
+  push:
+    branches: [claude/competent-elgamal-e47958]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        eol: [crlf, lf]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Line endings
+        shell: bash
+        run: |
+          echo "runner default:"; git config --show-origin --get-all core.autocrlf || echo unset
+          git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Where the tools are
+        shell: cmd
+        run: |
+          where node npm pnpm git
+          where rm || echo no rm on cmd's PATH
+      - name: Build loupe
+        run: pnpm --filter @danarocha/loupe build
+      - name: Generated files are up to date
+        if: ${{ !cancelled() }}
+        run: node packages/loupe/dist/bin.js generate --check --out fixture/app/loupe
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: pnpm typecheck
+      - name: Fixture build
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @fixture/app build
+
+  cli-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        eol: [crlf, lf]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - shell: bash
+        run: git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build loupe
+        run: pnpm --filter @danarocha/loupe build
+      - name: CLI tests
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @danarocha/loupe test
+
+  plugin-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        eol: [crlf, lf]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - shell: bash
+        run: git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Plugin tests
+        run: pnpm --filter @danarocha/loupe-installer test
+
+  install-trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        pm: [npm, pnpm]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Line endings, Git's default
+        shell: bash
+        run: |
+          echo "runner default:"; git config --show-origin --get-all core.autocrlf || echo unset
+          git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install trial
+        run: node .github/windows-trial.mjs ${{ matrix.pm }}
