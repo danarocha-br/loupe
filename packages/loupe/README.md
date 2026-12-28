@@ -443,7 +443,7 @@ plugin's `/loupe:upgrade` does these steps for a designer; by hand:
    has uncommitted changes; during an upgrade it says "commit the version bump,
    then rerun".
 3. Run `pnpm exec loupe init` in the app's folder.
-4. In a workspace, run the install again, as `init` ends by saying, and commit
+4. In a workspace, run the install again, as `init` says to, and commit
    the lockfile with what `init` wrote. A single app needs no second install:
    commit what `init` wrote.
 
