@@ -15,7 +15,7 @@ import { Example, type Page, WORKBENCH_PAGE_CSS, Workbench } from "../../index.j
 import { readPart } from "../reading.js";
 import { forgetTweaks } from "../tweaks/state.js";
 import { UI_SOURCES } from "../ui-sources.js";
-import { freshView, panelRow } from "../view.fixture.js";
+import { atRest, freshView, panelRow } from "../view.fixture.js";
 import { forceSheets } from "./rewrite.js";
 
 const PAGE: Page = {
@@ -75,6 +75,7 @@ async function staging(frame: "variants" | "enter", pick = 0) {
   await vi.waitFor(() => expect(boards().length === 2 && buttonsOn(boards()[0] as HTMLElement).length === count).toBe(true));
   await userEvent.click(buttonsOn(boards()[0] as HTMLElement)[pick] as HTMLElement);
   await vi.waitFor(() => expect(panel()?.querySelector("table")).toBeTruthy());
+  await atRest();
   await userEvent.click(panel().querySelector('[role="switch"]') as HTMLElement);
   await vi.waitFor(() => expect(toggle("Hover")).toBeTruthy());
   // A real hover would match on the light board's part: the pointer leaves it.

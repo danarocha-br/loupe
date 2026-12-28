@@ -37,7 +37,9 @@ export const chipName = (chip: Element): string => `${chip.querySelector(".wb-pi
 
 /**
  * Once nothing of the view moves, in a browser: a pin glides the Part panel in and the boards to
- * their part (centre.ts), and a click made on the way can land where its button just was.
+ * their part (centre.ts), and a click made on the way can land where its button just was. The
+ * first press in the panel after a pin waits for it: `userEvent.click` alone takes a button for
+ * still where the browser hasn't started its glide yet, and presses past the window's edge.
  */
 export const atRest = (): Promise<void> =>
   vi.waitFor(() => expect(document.querySelector("dialog[open]")?.getAnimations({ subtree: true }).filter(({ playState }) => playState === "running")).toEqual([]), { timeout: 5000 });
