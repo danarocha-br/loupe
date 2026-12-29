@@ -164,6 +164,9 @@ function run(name, root, extra) {
   });
 }
 
+/** pnpm runs no dependency's build script by default: without this, its test would pass with the flag taken out. */
+const BUILDS = { npm_config_dangerously_allow_all_builds: "true", pnpm_config_dangerously_allow_all_builds: "true" };
+
 /** Runs a release from the hostile checkout, checks none of it ran, and returns where the release ran from. */
 async function assertUntouched(name, files, env = {}) {
   const { root, log } = hostile(name, files);
@@ -210,8 +213,6 @@ describe("fetching a release from a checkout that configures its own", () => {
     assert.equal((await assertUntouched("npm", files, { XDG_CACHE_HOME: "cache" }))[0], ".cache");
   });
 
-  // Under pnpm, a revert of the flag fails the run (pnpm refuses the release's ignored build scripts), so the status
-  // check catches it; under npm the marker is what catches it.
   const SCRIPTS = {
     pnpm: () => ({
       "package.json": JSON.stringify({ name: "victim", private: true, packageManager: "pnpm@0.0.1" }),
@@ -224,7 +225,7 @@ describe("fetching a release from a checkout that configures its own", () => {
   };
   for (const tool of ["pnpm", "npm"]) {
     it(`runs no install script of the release under ${tool}`, async () => {
-      await assertUntouched(`scripts-${tool}`, SCRIPTS[tool]);
+      await assertUntouched(`scripts-${tool}`, SCRIPTS[tool], tool === "pnpm" ? BUILDS : {});
       assert.equal(existsSync(path.join(top, `scripts-${tool}`, "own", "postinstall-ran")), false, "the release's postinstall ran");
     });
   }
@@ -250,11 +251,17 @@ describe("what that checkout plants", () => {
     });
   }
 
-  it("includes a release whose install script records that it ran", () => {
-    const dir = path.dirname(write("sprung-release/repo/package.json", "{}\n"));
-    const env = designer("sprung-release");
-    const out = runTool("npm", ["install", posix(path.relative(dir, tarball)), "--no-audit", "--no-fund"], dir, env);
-    assert.equal(out.status, 0, out.stderr);
-    assert.equal(existsSync(path.join(env.HOME, "postinstall-ran")), true);
-  });
+  for (const [tool, args, extra] of [
+    ["npm", ["install", "--no-audit", "--no-fund"], {}],
+    ["pnpm", ["add", "--ignore-workspace"], BUILDS],
+  ]) {
+    it(`includes a release whose install script records that it ran under ${tool}`, () => {
+      const name = `sprung-release-${tool}`;
+      const dir = path.dirname(write(`${name}/repo/package.json`, "{}\n"));
+      const env = designer(name, extra);
+      const out = runTool(tool, [...args, posix(path.relative(dir, tarball))], dir, env);
+      assert.equal(out.status, 0, `${out.stdout}${out.stderr}`);
+      assert.equal(existsSync(path.join(env.HOME, "postinstall-ran")), true, `${out.stdout}${out.stderr}`);
+    });
+  }
 });
