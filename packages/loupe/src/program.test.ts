@@ -251,6 +251,16 @@ describe.runIf(process.platform === "win32")("on a Windows machine", () => {
     expect(git(repo, ["--version"])).toMatch(/^git version/);
   });
 
+  it("runs the machine's own npm and pnpm, not the repository's", () => {
+    const repo = trapped();
+    for (const name of ["npm", "pnpm"]) {
+      program(repo, `${name}.cmd`, "@echo off\r\necho planted\r\n");
+      const run = launch(name, ["--version"], repo);
+      const out = spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" });
+      expect([out.status, out.stdout.trim()], `${name}: ${out.stderr}`).toEqual([0, expect.stringMatching(/^\d+\.\d+\.\d+/)]);
+    }
+  });
+
   it("runs a batch file in a folder with a space in its name, with its arguments and exit code", () => {
     const repo = trapped();
     const tools = path.join(scratch(), "Program Files");
