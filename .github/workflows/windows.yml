@@ -1,0 +1,39 @@
+name: windows
+
+# A narrow check that what Loupe does on Windows keeps working, from a checkout with CRLF line endings, as Git for
+# Windows makes one by default: ci's Ubuntu runners can't see that. It is not the whole suite, and the README still
+# says Windows is not supported: installing fails there (PER-575), and many tests assume Unix (PER-577). Add a test
+# file here once it passes on Windows.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      # Before the checkout, so every text file is checked out with CRLF.
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build loupe
+        run: pnpm --filter @danarocha/loupe build
+      # The fixture's generated files and their sources are CRLF here, and none of them was changed.
+      - name: Generated files are up to date
+        run: node packages/loupe/dist/bin.js generate --check --out fixture/app/loupe
+      - name: Test
+        run: pnpm --filter @danarocha/loupe exec vitest run src/dirty-tree.test.ts src/git.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/init/touch-points.test.ts
