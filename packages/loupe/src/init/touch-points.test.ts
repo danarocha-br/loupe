@@ -528,6 +528,29 @@ describe.each([
   });
 });
 
+// What Git for Windows checks out by default (`core.autocrlf=true`).
+describe.each([
+  ["next-config", [orbixNextConfig, 'import type { NextConfig } from "next";\n\nconst c: NextConfig = {};\n\nexport default c;\n']],
+  ["root-layout", [orbixLayout, inlineLayout]],
+  ["package-json", ['{\n  "name": "app",\n  "dependencies": {\n    "next": "16.3.6"\n  }\n}\n']],
+  ["biome-config", [biomeJsonc]],
+] as const)("%s in a file whose lines end CRLF", (id, shapes) => {
+  const crlf = (text: string) => text.replaceAll("\n", "\r\n");
+  it("keeps every line CRLF, and gives back the original bytes", () => {
+    const tp = point(id);
+    for (const shape of shapes) {
+      const out = applied(tp.apply(crlf(shape)));
+      expect(out, shape).toBe(crlf(applied(tp.apply(shape))));
+      expect(applied(tp.revert(out)), shape).toBe(crlf(shape));
+    }
+  });
+
+  it("takes out an edit made with LF and then checked out with CRLF", () => {
+    const tp = point(id);
+    for (const shape of shapes) expect(applied(tp.revert(crlf(applied(tp.apply(shape))))), shape).toBe(crlf(shape));
+  });
+});
+
 describe("insertImport", () => {
   const add = (text: string) => insertImport(text, parse("a.ts", text), 'import { b } from "b";', "b");
 

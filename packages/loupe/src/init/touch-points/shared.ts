@@ -7,6 +7,7 @@
 // jsonc-parser ships UMD as `main`, which Node can't read named exports from.
 import jsonc from "jsonc-parser";
 import { BOM, withoutBom } from "../../bom.js";
+import { lfOnly } from "../../generate/header.js";
 import { lineStart } from "../syntax.js";
 import type { Applied, Reverted, TouchPoint } from "../touch-points.js";
 
@@ -27,6 +28,27 @@ export function asideFromBom(tp: TouchPoint): TouchPoint {
     find: (text) => tp.find(withoutBom(text)),
     apply: (text) => marked(text, tp.apply(text === undefined ? undefined : withoutBom(text))),
     revert: (text) => marked(text, tp.revert(withoutBom(text))),
+  };
+}
+
+// ── Line endings ─────────────────────────────────────────────────────────────
+
+/**
+ * `tp`, for a file whose every line ends CRLF, as Git for Windows checks one out: it finds, applies and reverts in the
+ * text with LF, and gives the text back with CRLF. The edits and their undos count a line break as one character: left
+ * to CRLF, an undo leaves half of one behind, and Git then reads every line as changed. A file with both endings is
+ * edited as it is.
+ */
+export function asideFromCrlf(tp: TouchPoint): TouchPoint {
+  const crlf = (text: string | undefined) => text !== undefined && text.includes("\r\n") && !/(^|[^\r])\n/.test(text);
+  const lf = <T extends string | undefined>(text: T) => (crlf(text) ? lfOnly(text as string) : text) as T;
+  const marked = <R extends Applied | Reverted>(text: string | undefined, result: R): R =>
+    crlf(text) && "text" in result ? { ...result, text: result.text.replaceAll("\n", "\r\n") } : result;
+  return {
+    ...tp,
+    find: (text) => tp.find(lf(text)),
+    apply: (text) => marked(text, tp.apply(lf(text))),
+    revert: (text) => marked(text, tp.revert(lf(text))),
   };
 }
 
