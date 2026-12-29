@@ -37,23 +37,41 @@ Loupe 0.x supports one setup, the one it was proven on:
 > a workspace package with its source (shadcn on Base UI; an app's own
 > components are not tested yet).
 
-**Windows is not supported yet.** 0.2.3 is the first release that can run npm
-and pnpm there, and neither the install, `/loupe:install`, nor `remove` has been
-tried on Windows from start to finish since. The check the install starts with
-doesn't grade the operating system, so nothing else says so. Loupe 0.2.2's
-command, run directly rather than through the plugin, was tried on a single app
-under npm and under pnpm:
+**Windows is not in the supported setup yet.** Loupe 0.2.3 has passed a trial on
+GitHub's `windows-latest` runner (Windows Server 2025), but neither installing
+the plugin nor running it in Claude Code was part of it: a script did the steps
+that `/loupe:install`, `/loupe:upgrade` and `/loupe:remove` describe, ran the
+plugin's own scripts and answered yes to their questions. The check the install
+starts with doesn't grade the operating system, so it won't warn you.
 
-- `init`, `doctor`, `next dev` and `next build` worked.
-- `remove` restored the app's code, then failed to run npm or pnpm: Loupe's
-  dependencies stayed in `package.json` and the lockfile, and so did
-  `loupe/loupe.ledger.json`. 0.2.3 starts them.
-- With Git's default line endings, 0.2.2 fails in a fresh clone of an installed
-  app: `doctor`, `generate` and `init` take generated files for hand edits, and
-  `remove` leaves most of them, with every line of `app/layout.tsx` changed.
-  0.2.3 fixes this.
+The trial used new apps made with `create-next-app` and `shadcn init`, on Node
+22 with Git's default line endings, under npm 10, pnpm 11 and pnpm 12, from
+Windows PowerShell and Git Bash, with spaces in folder names (in two runs, the
+user's folder too). The apps had Next.js 16.5.3 and their own components, both
+of which the check grades as not tested.
 
-A workspace and the Toolbar in a Windows browser haven't been tried.
+- The install, `doctor`, `next build` and `next dev` worked. In headless Chrome
+  the Toolbar opened and a component could be selected. A change made from a
+  script, not with the Toolbar's controls, gave a Proposal, and `loupe locate`
+  found its call site.
+- In a fresh clone, `doctor` and `generate --check` found nothing changed.
+- An app on 0.2.2 upgraded to 0.2.3 and `doctor` passed. `next build` and
+  `next dev` weren't run after the upgrade.
+- After removal, `package.json`, the lockfile and the app's code matched the
+  commit from before the install, as Git compares them: where a checkout had
+  CRLF line endings, pnpm writes its own files with LF, which Git doesn't count
+  as a change. pnpm's `minimumReleaseAgeExclude` entry for a release less than a
+  day old stays in `pnpm-workspace.yaml`, as on macOS, and you can delete it by
+  hand.
+
+A pnpm workspace made from shadcn's monorepo template (pnpm 11, Git Bash) passed
+the install, the checks and the removal; an upgrade wasn't tried there. A
+desktop edition of Windows and an npm workspace haven't been tried.
+
+An earlier trial found two faults in 0.2.2 on Windows: `remove` restores the
+app's code but can't run npm or pnpm, so Loupe's dependencies and ledger stay
+behind, and with Git's default line endings a fresh clone reads generated files
+as hand edits. If your app is on 0.2.2, [upgrade it](#upgrade).
 
 The install starts with a compatibility check that grades each part of your
 repo as one of three results:
