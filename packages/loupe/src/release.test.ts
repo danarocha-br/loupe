@@ -144,10 +144,10 @@ const contents: Record<string, string | null> = {
   "dist/next.d.cts": "",
 };
 
-let packs = 0;
+let packages = 0;
 /** A tarball as npm packs one, of a package with `changes` made to it (`null` leaves a file out), and its `package.json`. */
-function pack(changes: Record<string, string | null> = {}, manifestChanges: object = {}) {
-  const dir = path.join(scratch, String(packs++));
+function tarballOf(changes: Record<string, string | null> = {}, manifestChanges: object = {}) {
+  const dir = path.join(scratch, String(packages++));
   const packageJson = JSON.stringify({ ...manifest, ...manifestChanges }, null, 2);
   for (const [file, text] of Object.entries({ "package.json": packageJson, ...contents, ...changes })) {
     if (text === null) continue;
@@ -158,23 +158,23 @@ function pack(changes: Record<string, string | null> = {}, manifestChanges: obje
   execFileSync("tar", ["-czf", "loupe.tgz", ...files], { cwd: dir });
   return { tarball: path.join(dir, "loupe.tgz"), packageJson };
 }
-const packed = (...changes: Parameters<typeof pack>) => {
-  const { tarball, packageJson } = pack(...changes);
+const problemsOf = (...changes: Parameters<typeof tarballOf>) => {
+  const { tarball, packageJson } = tarballOf(...changes);
   return packageProblems(tarball, packageJson);
 };
 
 describe("the packed package", () => {
   it("passes when it holds what its package.json describes", () => {
-    expect(packed()).toEqual([]);
+    expect(problemsOf()).toEqual([]);
   });
 
   it("is refused when its package.json isn't the commit's", () => {
-    const { tarball } = pack();
+    const { tarball } = tarballOf();
     expect(packageProblems(tarball, JSON.stringify({ ...manifest, version: "0.3.1" }))).toEqual([expect.stringContaining("not the commit's")]);
   });
 
   it.each([".env", "src/index.ts", "distant/file.js", "result.schema.json.bak"])("is refused with %s, which package.json doesn't list", (file) => {
-    expect(packed({ [file]: "" })).toEqual([expect.stringContaining(file)]);
+    expect(problemsOf({ [file]: "" })).toEqual([expect.stringContaining(file)]);
   });
 
   it.each([
@@ -183,28 +183,28 @@ describe("the packed package", () => {
     ["a file exports names", "dist/next.d.cts", "exports names"],
     ["the bin", "dist/bin.js", 'The bin "loupe"'],
   ])("is refused without %s", (_, file, why) => {
-    expect(packed({ [file]: null })).toEqual([expect.stringContaining(why)]);
+    expect(problemsOf({ [file]: null })).toEqual([expect.stringContaining(why)]);
   });
 
   it("is refused when the bin doesn't start with Node's shebang", () => {
-    expect(packed({ "dist/bin.js": "import './cli.js';\n" })).toEqual([expect.stringContaining("shebang")]);
+    expect(problemsOf({ "dist/bin.js": "import './cli.js';\n" })).toEqual([expect.stringContaining("shebang")]);
   });
 
   it.each(["workspace:*", "workspace:^1.0.0", "catalog:", "file:../ui", "link:../ui", "github:o/r", "o/r", "git+https://github.com/o/r.git", "https://example.com/a.tgz", "npm:a@file:../ui"])(
     "is refused with a dependency at %s",
     (range) => {
-      for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
-        expect(packed({}, { [field]: { a: range } })).toEqual([expect.stringContaining(`${field} has a at ${range}`)]);
-      }
+      const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+      const everywhere = Object.fromEntries(fields.map((field) => [field, { a: range }]));
+      expect(problemsOf({}, everywhere)).toEqual(fields.map((field) => expect.stringContaining(`${field} has a at ${range}`)));
     },
   );
 
   it.each(["preinstall", "install", "postinstall"])("is refused with a %s script", (script) => {
-    expect(packed({}, { scripts: { [script]: "node x.js" } })).toEqual([expect.stringContaining(script)]);
+    expect(problemsOf({}, { scripts: { [script]: "node x.js" } })).toEqual([expect.stringContaining(script)]);
   });
 
   it("is summed up for the reviewer with the commit, the file count and the hashes npm shows", () => {
-    const { tarball } = pack();
+    const { tarball } = tarballOf();
     const summary = packageSummary(tarball, manifest, COMMIT);
     expect(packedFiles(tarball)).toHaveLength(7);
     expect(summary).toContain("## @danarocha/loupe 0.3.0");
@@ -222,6 +222,11 @@ describe("the plugin's pin", () => {
 
   it("is refused before that", async () => {
     expect(await pinProblems(NAME, "0.3.0", answering(ready).fetch)).toEqual([expect.stringContaining("Publish it")]);
+  });
+
+  it("is refused at a version that was unpublished, which npm has a date for and nobody can install", async () => {
+    const { fetch } = answering({ "/@danarocha%2floupe": { ...npmHas("0.3.0"), versions: {} } });
+    expect(await pinProblems(NAME, "0.3.0", fetch)).toHaveLength(1);
   });
 });
 
@@ -250,7 +255,7 @@ describe("the workflows", () => {
   it.each(["publish.yml", "pin.yml"])("%s puts no expression in a shell script", (name) => {
     // An expression is a value of its own (an `env`, an output, an input of an action), never part of a `run`.
     for (const line of workflow(name).split("\n").filter((line) => line.includes("${{"))) {
-      expect(line).toMatch(/^\s+(?!run:)[\w-]+: \$\{\{ [\w.]+ \}\}(?:\/loupe\.tgz)?$/);
+      expect(line).toMatch(/^\s+(?!run:)[\w-]+: \$\{\{ [\w.]+ \}\}(?:\/(?:loupe\.tgz|package))?$/);
     }
   });
 
@@ -271,7 +276,16 @@ describe("the workflows", () => {
     expect(job).toContain("needs: pack\n");
     expect(job).not.toMatch(/checkout|pnpm|release\.ts|npm (?:ci|install|exec)/);
     expect(publish.match(/npm publish/g)).toHaveLength(1);
-    expect(job).toContain("run: npm publish ./loupe.tgz --provenance");
+    expect(job).toContain("run: npm publish ./release.tgz --provenance");
+  });
+
+  it("publish.yml takes the checked tarball alone out of the artifact, and nothing beside it that would configure npm", () => {
+    const job = under(jobs, "publish", 2);
+    const steps = ["skip-decompress: true", 'unzip -p "$RUNNER_TEMP"/package/* loupe.tgz > release.tgz', "sha512sum --check --strict", "npm publish ./release.tgz"];
+    const places = steps.map((step) => job.indexOf(step));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(job).toContain("path: ${{ runner.temp }}/package\n");
   });
 
   it("publish.yml checks the commit before it installs or runs anything of a dependency's", () => {

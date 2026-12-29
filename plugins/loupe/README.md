@@ -267,9 +267,10 @@ For a new Loupe:
    prerelease, and a package that isn't what its `package.json` describes.
 4. **Approve it.** The run stops before the publish. Its summary shows the version, the commit, the file count, the
    dependencies and the hashes of the one tarball it built, and approving publishes that tarball.
-5. **Check npm.** `npm view @danarocha/loupe@<version> version dist.integrity` answers, up to about 10 minutes later,
-   with the integrity the summary showed. Then re-run `pin-on-npm`, which goes green.
-6. **Try the upgrade from npm, then merge,** with nothing more changed in `packages/loupe`.
+5. **Check npm.** `npm view @danarocha/loupe@<version> version dist.integrity` answers with the integrity the summary
+   showed; npm can take a few minutes to have it. Then re-run `pin-on-npm`, which goes green.
+6. **Try the upgrade from npm, then merge,** with no more commits on the branch: Loupe ships `packages/ui` and
+   `packages/patterns` too, so one there would leave `main` with a Loupe npm doesn't have.
 7. **Tag the published commit:** `git tag v<version> <commit>`, then `git push origin v<version>`. A squash merge leaves
    that commit off `main`, and it is the one the provenance names. The tag is pushed by hand, so the workflow never needs
    write access to the repository. A GitHub release is optional: the pull request already holds the notes.
@@ -283,7 +284,7 @@ do the second step on the day of the first release, once its pull request is gre
 
 1. **The environment, on GitHub** (Settings > Environments > New environment):
    - Name: `npm`.
-   - Required reviewers: the maintainer.
+   - Required reviewers: `danarocha-br`, the maintainer.
    - Prevent self-review: off, or the maintainer can't approve a run they started.
    - Allow administrators to bypass configured protection rules: off.
 2. **The trusted publisher, on npmjs.com** (the package > Settings > Trusted publishing > GitHub Actions). Every field is
@@ -305,8 +306,9 @@ do the second step on the day of the first release, once its pull request is gre
 
 ### Publishing by hand
 
-The fallback, until one release has gone through CI. It leaves no provenance. In place of steps 3 and 4, from a clean
-checkout of the pull request's last commit, after `pnpm install --frozen-lockfile`:
+The fallback while no release has gone through CI yet, and after that only when CI can't publish: it leaves no
+provenance. In place of steps 3 and 4, from a clean checkout of the pull request's last commit, after
+`pnpm install --frozen-lockfile`:
 
 ```bash
 cd packages/loupe && npm publish

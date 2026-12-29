@@ -5,7 +5,8 @@
 // - `pin`: the Loupe release the plugin pins is on npm (`.github/workflows/pin.yml`).
 //
 // `node --experimental-strip-types packages/loupe/release.ts <command>`. `commit` runs before anything is installed, so
-// this imports Node's own modules alone. Each command prints every problem it finds and exits 1, or says what it checked.
+// this imports Node's own modules, and the plugin's pin for `pin`. Each command prints the problems it finds and exits 1,
+// or says what it checked.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,12 +51,13 @@ interface Environment {
   protection_rules?: { type: string; reviewers?: unknown[] }[];
 }
 
-/** Whether npm has `name` at `version`, or had it: a version that was unpublished can't be published again. */
-export async function onNpm(name: string, version: string, fetch: Fetch): Promise<boolean> {
+/** Whether npm has `name` at `version` to install, and whether it ever had it: an unpublished version is never taken again. */
+export async function onNpm(name: string, version: string, fetch: Fetch): Promise<{ now: boolean; ever: boolean }> {
   const response = await fetch(`https://registry.npmjs.org/${name.replace("/", "%2f")}`);
   if (!response.ok) throw new Error(`npm answered ${response.status} for ${name}`);
   const { versions, time } = (await response.json()) as { versions: Record<string, unknown>; time: Record<string, string> };
-  return Object.hasOwn(versions, version) || Object.hasOwn(time, version);
+  const now = Object.hasOwn(versions, version);
+  return { now, ever: now || Object.hasOwn(time, version) };
 }
 
 /** Why `named`, the commit the workflow was asked to publish, can't be published. Empty when it can. */
@@ -106,7 +108,7 @@ export async function commitProblems(options: {
 
   if (!/^\d+\.\d+\.\d+$/.test(version)) {
     problems.push(`${version} is not a plain release. The workflow publishes to npm's "latest", which a prerelease must not take.`);
-  } else if (await onNpm(name, version, fetch)) {
+  } else if ((await onNpm(name, version, fetch)).ever) {
     problems.push(`npm already has ${name}@${version}, or had it.`);
   }
   return problems;
@@ -188,7 +190,7 @@ export function packageSummary(tarball: string, manifest: Pick<Manifest, "name" 
 
 /** Why the plugin can't be merged with this pin. Empty when npm has the release it pins. */
 export async function pinProblems(name: string, version: string, fetch: Fetch): Promise<string[]> {
-  if (await onNpm(name, version, fetch)) return [];
+  if ((await onNpm(name, version, fetch)).now) return [];
   return [`npm doesn't have ${name}@${version}, which the plugin pins. Publish it, then run this check again: merged before that, every install fails.`];
 }
 
