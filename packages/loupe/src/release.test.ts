@@ -2,12 +2,13 @@
 // and `pin.yml`. No test publishes anything or asks GitHub or npm: each answer is written here.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { commitProblems, ENVIRONMENT, packageProblems, packageSummary, packedFiles, pinProblems, REQUIRED_JOBS } from "../release.js";
+import { posix, readLf } from "../test/any-system.mjs";
 
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scratch = mkdtempSync(path.join(tmpdir(), "loupe-release-"));
@@ -154,7 +155,9 @@ function tarballOf(changes: Record<string, string | null> = {}, manifestChanges:
     mkdirSync(path.dirname(path.join(dir, "package", file)), { recursive: true });
     writeFileSync(path.join(dir, "package", file), text);
   }
-  const files = execFileSync("find", ["package", "-type", "f"], { cwd: dir, encoding: "utf8" }).trim().split("\n");
+  const files = readdirSync(path.join(dir, "package"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => posix(path.relative(dir, path.join(entry.parentPath, entry.name))));
   execFileSync("tar", ["-czf", "loupe.tgz", ...files], { cwd: dir });
   return { tarball: path.join(dir, "loupe.tgz"), packageJson };
 }
@@ -232,7 +235,7 @@ describe("the plugin's pin", () => {
 
 // Read as text, since the repo has no YAML parser. The files are the repo's own, so their indentation is known.
 describe("the workflows", () => {
-  const workflow = (name: string) => readFileSync(path.resolve(pkg, "../../.github/workflows", name), "utf8").replace(/^\s*#.*\n/gm, "");
+  const workflow = (name: string) => readLf(path.resolve(pkg, "../../.github/workflows", name)).replace(/^\s*#.*\n/gm, "");
   /** The lines under `key`, a key at `indent` spaces, up to the next one at that depth. */
   const under = (text: string, key: string, indent = 0) => {
     const pad = " ".repeat(indent);

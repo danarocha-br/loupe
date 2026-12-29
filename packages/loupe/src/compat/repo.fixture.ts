@@ -10,6 +10,7 @@ import { parseDoctorArgs, runDoctor } from "../doctor/command.js";
 import { parseInitArgs, runInit } from "../init/command.js";
 import { fileHash, sha256 } from "../init/syntax.js";
 import { version } from "../version.js";
+import { posix } from "../../test/any-system.mjs";
 
 export type Files = Record<string, string | object | null>;
 
@@ -98,16 +99,16 @@ export function git(root: string, ...args: string[]): string {
   });
 }
 
-/** Every file under `root` with its contents, and every link with where it leads, to prove a run wrote nothing. Skips `.git`. */
+/** Every file under `root` by its path with `/`, with its contents, and every link with where it leads, to prove a run wrote nothing. Skips `.git`. */
 export function snapshot(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
       if (entry.isDirectory() && entry.name === ".git") continue;
-      if (entry.isSymbolicLink()) out[relative(root, full)] = `-> ${readlinkSync(full)}`;
+      if (entry.isSymbolicLink()) out[posix(relative(root, full))] = `-> ${readlinkSync(full)}`;
       else if (entry.isDirectory()) walk(full);
-      else out[relative(root, full)] = readFileSync(full, "utf8");
+      else out[posix(relative(root, full))] = readFileSync(full, "utf8");
     }
   };
   walk(root);

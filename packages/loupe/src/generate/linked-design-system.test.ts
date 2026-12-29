@@ -24,6 +24,7 @@ import { runLoader } from "../loader-runtime.js";
 import { stableJson } from "../meta/write.js";
 import { runGenerate } from "./command.js";
 import { stampJson } from "./header.js";
+import { posix } from "../../test/any-system.mjs";
 
 const REAL = "libs/ui-real";
 const ROOTS = { out: "packages/loupe", designSystem: "packages/ui", app: "apps/web", specifier: "@repo/loupe" };
@@ -78,7 +79,7 @@ function tree(dir: string): Record<string, string> {
 const filesUnder = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
+    .map((entry) => posix(path.relative(dir, path.join(entry.parentPath, entry.name))))
     .sort();
 
 describe("a design-system package that is itself a link", () => {

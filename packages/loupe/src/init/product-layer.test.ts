@@ -63,6 +63,12 @@ function run(cwd: string, code: string, as: "commonjs" | "module" = "commonjs") 
 }
 
 const DEV = "phase-development-server";
+const literal = (text: string) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+/** A path ending in `file`, written with the system's separators. */
+const ending = (file: string) => expect.stringMatching(new RegExp(`${literal(path.join(path.sep, file))}$`));
+/** An absolute path ending in `file`. */
+const absolute = (file: string) =>
+  expect.stringMatching(new RegExp(`^${literal(path.parse(tmpdir()).root)}.*${literal(path.join(path.sep, file))}$`));
 const OTHERS = ["phase-production-build", "phase-production-server", "phase-export", "phase-test", "phase-info"];
 
 describe("the Product layer's package.json", () => {
@@ -143,7 +149,7 @@ describe("the Product layer's next.js", () => {
   it("hands the config to Loupe under next dev, with the layer's adapt-list.json", () => {
     const { value, stderr } = run(app("installed"), `console.log(JSON.stringify(await withLoupe({ a: 1 })("${DEV}", "context")))`);
     expect(value, stderr).toMatchObject({ loupe: true, config: { a: 1 }, phase: DEV, context: "context" });
-    expect(value.options).toEqual({ adaptList: expect.stringMatching(/packages\/loupe\/adapt-list\.json$/) });
+    expect(value.options).toEqual({ adaptList: ending("packages/loupe/adapt-list.json") });
   });
 
   it("loads as an ES module too, by its name", () => {
@@ -164,7 +170,7 @@ describe("the Product layer's next.js", () => {
     const [got, bundled, plain] = value;
     expect(stderr).toBe(`${MISSING_LOUPE}\n`);
     expect(got).toMatchObject({ a: 1, turbopack: { root: "/r", resolveAlias: { x: "y", "@danarocha/loupe/mount": "@repo/loupe/mount-off" } } });
-    const off = expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/);
+    const off = ending("packages/loupe/mount-off.tsx");
     expect(bundled).toEqual({ own: true, resolve: { alias: { z: "z", "@danarocha/loupe/mount": off } } });
     expect(plain).toEqual({ resolve: { alias: { "@danarocha/loupe/mount": off } } });
   });
@@ -198,7 +204,7 @@ describe("the Product layer's next.js", () => {
       `const webpack = (c) => ({ ...c, resolve: { alias: ${JSON.stringify(own)} } });
        console.log(JSON.stringify((await withLoupe({ webpack })("${DEV}")).webpack({ resolve: {} }, {}).resolve.alias));`,
     );
-    expect(value, stderr).toEqual([{ name: "@danarocha/loupe/mount", alias: expect.stringMatching(/packages\/loupe\/mount-off\.tsx$/) }, ...own]);
+    expect(value, stderr).toEqual([{ name: "@danarocha/loupe/mount", alias: ending("packages/loupe/mount-off.tsx") }, ...own]);
   });
 
   it.each([
@@ -288,8 +294,8 @@ describe("a single app's folder", () => {
     );
     expect(value, stderr).toBeDefined();
     const [got, object, array] = value;
-    const dir = expect.stringMatching(/^\/.*\/loupe$/);
-    expect(got).toMatchObject({ a: 1, options: { adaptList: expect.stringMatching(/\/loupe\/adapt-list\.json$/) } });
+    const dir = absolute("loupe");
+    expect(got).toMatchObject({ a: 1, options: { adaptList: ending("loupe/adapt-list.json") } });
     // Turbopack takes a target in the app only as a path from the app's folder.
     expect(got.turbopack).toEqual({ root: "/r", resolveAlias: { x: "y", "#loupe/*": "./loupe/*" }, rules: { loupe: true } });
     expect(object).toEqual({ own: true, resolve: { alias: { z: "z", "#loupe": dir } } });
@@ -300,7 +306,7 @@ describe("a single app's folder", () => {
     const { value, stderr } = load(single("missing", config, text, type), config, DEV, "console.log(JSON.stringify([got, got.webpack({ resolve: {} }, {})]));");
     expect(stderr).toBe(`${MISSING_LOUPE}\n`);
     expect(value[0].turbopack).toEqual({ root: "/r", resolveAlias: { x: "y", "@danarocha/loupe/mount": "./loupe/mount-off.tsx" } });
-    expect(value[1]).toEqual({ own: true, resolve: { alias: { "@danarocha/loupe/mount": expect.stringMatching(/^\/.*\/loupe\/mount-off\.tsx$/) } } });
+    expect(value[1]).toEqual({ own: true, resolve: { alias: { "@danarocha/loupe/mount": absolute("loupe/mount-off.tsx") } } });
   });
 
   it("gives the app's config as it is in every other phase", () => {

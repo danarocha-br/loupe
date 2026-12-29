@@ -8,11 +8,13 @@ import { main, run } from "./cli.js";
 import { commit, committedRepo, type Files, installable, LEDGER, link } from "./compat/repo.fixture.js";
 import { loupe } from "./json.fixture.js";
 import { blockForTerminal, lineForTerminal } from "./terminal.js";
+import { windows } from "../test/any-system.mjs";
 
 /** Sets the clipboard (OSC 52), rings, clears the screen with a one-byte CSI, and turns the text round. */
 const HOSTILE = "\u001b]52;c;aGk=\u0007\u009b2J\u202e";
-const APP = `apps/web${HOSTILE}`;
-const SHOWN = "apps/web\\u001b]52;c;aGk=\\u0007\\u009b2J\\u202e";
+/** `HOSTILE` as the app's folder holds it: Windows forbids the characters below U+0020 in a name. */
+const APP = `apps/web${windows ? "\u009b2J\u202e" : HOSTILE}`;
+const SHOWN = windows ? "apps/web\\u009b2J\\u202e" : "apps/web\\u001b]52;c;aGk=\\u0007\\u009b2J\\u202e";
 /** All that breaks a line or that a terminal acts on: a printed line holds none of it. */
 const ACTS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
 
@@ -124,10 +126,12 @@ describe("a name with a line break in it", () => {
     link(root);
     oneLineEach((await loupe(root, ["doctor"])).printed);
     commit(root, "init");
-    const file = "packages/loupe/left\nhere.txt";
-    writeFileSync(path.join(root, file), "");
-    oneLineEach((await loupe(root, ["remove"], { install: () => 0 })).printed, "packages/loupe/left\\nhere.txt");
-    expect(existsSync(path.join(root, file))).toBe(true);
+    // Windows forbids a line break in a file's name, so there remove has no such file to leave behind and name.
+    const left = windows ? undefined : "packages/loupe/left\nhere.txt";
+    if (left) writeFileSync(path.join(root, left), "");
+    const removed = (await loupe(root, ["remove"], { install: () => 0 })).printed;
+    oneLineEach(removed, left ? "packages/loupe/left\\nhere.txt" : "root-layout");
+    if (left) expect(existsSync(path.join(root, left))).toBe(true);
   });
 
   it("stays on its line in the text of an error", async () => {

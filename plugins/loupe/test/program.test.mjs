@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { removeScratch } from "../../../packages/loupe/test/any-system.mjs";
 import { childEnv, launch } from "../scripts/program.mjs";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const CLI = fileURLToPath(new URL("../../../packages/loupe/dist/program.js", import.meta.url));
 
 const made = [];
-after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+after(() => made.forEach(removeScratch));
 
 function scratch() {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-program-")));
@@ -96,7 +97,8 @@ describe("the scripts", () => {
   });
 });
 
-// A `.` ahead in PATH finds a repository's own program by a bare name, as Windows does by itself.
+// A `.` ahead in PATH finds a repository's own program by a bare name, as Windows does by itself. Not on Windows:
+// the programs planted and the stand-ins are shell scripts.
 describe("a program the repository holds", { skip: process.platform === "win32" }, () => {
   /** A committed repository holding a `git`, `npm` and `pnpm` that each leave `ran`, with stand-ins outside it. */
   function trap() {

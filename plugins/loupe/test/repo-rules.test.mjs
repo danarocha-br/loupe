@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { detectPackageManager, findRoot, lockfileName, readLedger, REASONS } from "../scripts/ledger.mjs";
 import { chooseCommand } from "../scripts/loupe.mjs";
 import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
+import { standIn } from "../../../packages/loupe/test/stand-in.mjs";
 
 // The repo root, where the ledger is, the package manager and its lockfile: the plugin's copies of the CLI's rules (ADR
 // 0015 and 0017), held equal to the CLI built in this workspace, and what the runner fetches and runs by them.
@@ -276,7 +277,9 @@ describe("running a release before there is a copy", () => {
     const top = scratch(files);
     const bin = path.join(top, "bin");
     const record = path.join(top, "ran");
-    const say = (name) => `#!/bin/sh\n{ echo ${name}; pwd -P; printf '%s\\n' "$@"; } >> ${JSON.stringify(record)}\n`;
+    const say = (name) =>
+      `const fs = require("node:fs");\n` +
+      `fs.appendFileSync(${JSON.stringify(record)}, [${JSON.stringify(name)}, process.cwd(), ...process.argv.slice(2)].join("\\n") + "\\n");\n`;
     const release = path.join(top, "release.cjs");
     write(
       top,
@@ -285,7 +288,10 @@ describe("running a release before there is a copy", () => {
     );
     const manifest = JSON.stringify({ name: LOUPE_PACKAGE, version: LOUPE_VERSION, bin: { loupe: "dist/bin.cjs" } });
     const copy = `node_modules/${LOUPE_PACKAGE}`;
-    const installs = `mkdir -p ${copy}/dist\necho '${manifest}' > ${copy}/package.json\ncp ${JSON.stringify(release)} ${copy}/dist/bin.cjs\n`;
+    const installs =
+      `fs.mkdirSync(${JSON.stringify(`${copy}/dist`)}, { recursive: true });\n` +
+      `fs.writeFileSync(${JSON.stringify(`${copy}/package.json`)}, ${JSON.stringify(manifest)});\n` +
+      `fs.copyFileSync(${JSON.stringify(release)}, ${JSON.stringify(`${copy}/dist/bin.cjs`)});\n`;
     const shadows = path.join(top, "repo/node_modules/.bin");
     for (const [dir, name, body] of [
       [bin, "pnpm", say("pnpm") + installs],
@@ -293,8 +299,7 @@ describe("running a release before there is a copy", () => {
       [bin, "npx", say("npx")],
       [shadows, "node", say("the-repo's-node")],
     ]) {
-      write(dir, name, body);
-      chmodSync(path.join(dir, name), 0o755);
+      standIn(dir, name, body);
     }
     const result = spawnSync(process.execPath, [runner, "generate"], {
       cwd: path.join(top, "repo", from),

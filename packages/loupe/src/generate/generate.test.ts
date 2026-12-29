@@ -33,6 +33,7 @@ import { diff } from "./apply.js";
 import { parseGenerateArgs, runGenerate } from "./command.js";
 import { readHeader, stampJson, stampModule } from "./header.js";
 import { adapterModule, coverageOf, plan } from "./plan.js";
+import { posix, posixShell } from "../../test/any-system.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../../..");
@@ -92,7 +93,7 @@ function snapshot(root: string): Map<string, { bytes: string; mtimeMs: number }>
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else {
-        result.set(path.relative(base, full), { bytes: readFileSync(full, "utf8"), mtimeMs: statSync(full).mtimeMs });
+        result.set(posix(path.relative(base, full)), { bytes: readFileSync(full, "utf8"), mtimeMs: statSync(full).mtimeMs });
       }
     }
   };
@@ -419,7 +420,7 @@ describe("loupe generate on the fixture", () => {
     const other = fixtureRepo();
     expect(generate(other, FIRST_RUN).ok).toBe(true);
     const menu = path.join(other, "fixture/app/components/product/member-row-menu.tsx");
-    writeFileSync(menu, readFileSync(menu, "utf8").replace(`"use client";\n`, ""));
+    writeFileSync(menu, readFileSync(menu, "utf8").replace(/"use client";\r?\n/, ""));
     const second = generate(other);
     const stale = { file: "adapters/app/components/product/member-row-menu.tsx", action: "delete", why: "stale" };
     expect(second.changes).toContainEqual(stale);
@@ -555,7 +556,7 @@ describe("the root of a workspace inside a larger git checkout", () => {
    */
   function runPrinted(command: string, root: string, fill: Record<string, string> = {}) {
     const filled = command.replace(/(--[\w-]+) <\w+>/g, (placeholder, flag: string) => (fill[flag] ? `${flag} ${fill[flag]}` : placeholder));
-    const words = execFileSync("/bin/sh", ["-c", `set -- ${filled}; printf '%s\\n' "$@"`], { encoding: "utf8" }).split("\n").slice(0, -1);
+    const words = execFileSync(posixShell(), ["-c", `set -- ${filled}; printf '%s\\n' "$@"`], { encoding: "utf8" }).split("\n").slice(0, -1);
     expect(words.slice(0, 2)).toEqual(["pnpm", "-C"]);
     expect(words.slice(3, 6)).toEqual(["exec", "loupe", "generate"]);
     const options = parseGenerateArgs(words.slice(6));
@@ -787,7 +788,7 @@ describe("loupe generate on an app at the workspace root", () => {
   const files = (dir: string): string[] =>
     readdirSync(path.join(layer, dir), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
-      .map((entry) => path.relative(layer, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+      .map((entry) => posix(path.relative(layer, path.join(entry.parentPath, entry.name))))
       .sort();
 
   it("adapts the app's own component and the design system's, and reads no other package as the app", () => {

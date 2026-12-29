@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COLOR, type ColorRole, FONT, HEIGHT, OPACITY, RADIUS, SPACE, TYPE, type TypeStyle } from "@loupe/ui/tokens";
 import { MAP_HUES, PAGE, PEEK } from "@loupe/patterns/tokens";
+import { readLf } from "../../test/any-system.mjs";
 
 // DESIGN.md stays written by hand; this only checks that its front matter says what the module does.
 
@@ -30,7 +31,7 @@ function frontMatter(markdown: string): FrontMatter {
   return root;
 }
 
-const markdown = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
+const markdown = readLf(new URL("../../DESIGN.md", import.meta.url));
 const design = frontMatter(markdown);
 const section = (name: string) => design[name] as Record<string, Value>;
 const camel = (kebab: string) => kebab.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());

@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import { decide, productLayerOf } from "../scripts/guard.mjs";
 import { APP_FOLDER_NOTE } from "../scripts/pin.mjs";
 
+/** The names as a path in a regular expression, with the separator the guard prints. */
+const pathPattern = (...names) => names.join(path.sep === "/" ? "/" : "\\\\");
+
 const GUARD = fileURLToPath(new URL("../scripts/guard.mjs", import.meta.url));
 // `top` holds the repo, and a stray ledger and Product-layer package above it.
 const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-guard-")));
@@ -50,7 +53,8 @@ describe("guard", () => {
 
   it("gives its reason on one line, whatever the file's name holds", () => {
     const answer = decide(edit(path.join(repo, "packages/loupe/new\ndir/x.tsx")));
-    assert.match(answer.hookSpecificOutput.permissionDecisionReason, /^\S+\/packages\/loupe\/new\\ndir\/x\.tsx is in Loupe's.*$/);
+    const file = pathPattern("", "packages", "loupe", "new\\\\ndir", "x\\.tsx");
+    assert.match(answer.hookSpecificOutput.permissionDecisionReason, new RegExp(`^\\S+${file} is in Loupe's.*$`));
   });
 
   it("resolves a relative path against the hook's cwd", () => {
@@ -105,7 +109,7 @@ describe("guard", () => {
 
     it("refuses an edit in loupe/, the app's folder, and allows the app's own files", () => {
       const at = app("single", { "loupe/loupe.ledger.json": "{}\n", "loupe/next.cjs": NEXT });
-      assert.match(at("loupe/adapters/ui/button.tsx").hookSpecificOutput.permissionDecisionReason, /single\/loupe\)/);
+      assert.match(at("loupe/adapters/ui/button.tsx").hookSpecificOutput.permissionDecisionReason, new RegExp(`${pathPattern("single", "loupe")}\\)`));
       for (const rel of ["loupe/loupe.ledger.json", "loupe/next.cjs", "loupe/meta/new.json"]) assert.ok(at(rel), rel);
       for (const rel of ["next.config.ts", "components/ui/button.tsx", "src/loupe/x.tsx"]) assert.equal(at(rel), undefined, rel);
     });

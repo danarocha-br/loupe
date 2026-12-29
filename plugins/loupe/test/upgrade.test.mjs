@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { windows } from "../../../packages/loupe/test/any-system.mjs";
 import { compareVersions } from "../scripts/ledger.mjs";
 import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 import { RESULTS, bump, plainVersion, render, setDependency, upgradeFacts, verdict } from "../scripts/upgrade.mjs";
@@ -430,7 +431,10 @@ describe("bump", () => {
 });
 
 describe("a name with a line break in it", () => {
-  const app = "apps/web\nshop";
+  // Windows forbids a line break in a folder's name. What is left to check there is the version the app asks for and
+  // git's own line break, in a second app with a plain name.
+  const app = windows ? "apps/web-shop" : "apps/web\nshop";
+  const shown = windows ? app : "apps/web\\nshop";
   /** `makeRepo`, with a second app whose folder's name has a line break, committed. */
   function oddRepo(spec = "0.0.1") {
     const root = makeRepo();
@@ -446,7 +450,7 @@ describe("a name with a line break in it", () => {
     const out = run(oddRepo("0.0.1 or\nlater"), "status", "--app", app);
     assert.equal(out.status, 0, out.stderr);
     assert.deepEqual(linesOf(out.stdout), [
-      "Loupe upgrade — apps/web\\nshop\n",
+      `Loupe upgrade — ${shown}\n`,
       `  this plugin installs   ${LOUPE_PACKAGE} ${LOUPE_VERSION}\n`,
       "  the ledger records     0.0.1\n",
       "  the app has installed  no copy\n",
@@ -464,18 +468,20 @@ describe("a name with a line break in it", () => {
     assert.equal(refused.status, 1);
     assert.deepEqual(linesOf(refused.stderr), [
       "Uncommitted changes in:\n",
-      "  apps/web\\nshop/package.json\n",
+      `  ${shown}/package.json\n`,
       "Commit or stash them first, so the bump is the only change in those files. Nothing was written.\n",
     ]);
 
     execFileSync("git", ["checkout", "-q", "."], { cwd: root });
+    // As git checked it out, with CRLF on Windows: bump changes the version alone.
+    const before = read(root, rel);
     const done = run(root, "bump", "--app", app);
     assert.equal(done.status, 0, done.stderr);
     assert.deepEqual(linesOf(done.stdout), [
-      `apps/web\\nshop/package.json: ${LOUPE_PACKAGE} 0.0.1 → ${LOUPE_VERSION} (devDependencies)\n`,
+      `${shown}/package.json: ${LOUPE_PACKAGE} 0.0.1 → ${LOUPE_VERSION} (devDependencies)\n`,
       "Next: install the dependencies from the repo root.\n",
     ]);
-    assert.equal(read(root, rel), appJson(LOUPE_VERSION));
+    assert.equal(read(root, rel), before.replace("0.0.1", LOUPE_VERSION));
   });
 
   it("stays in the one line of an unexpected error, without the line break git ends it with", () => {
@@ -485,6 +491,8 @@ describe("a name with a line break in it", () => {
     const out = run(root, "bump", "--app", app);
     assert.equal(out.status, 2);
     assert.equal(linesOf(out.stderr).length, 1, out.stderr);
-    assert.match(out.stderr, /^Command failed: \S*git .*apps\/web\\nshop\/package\.json.*[^n]\n$/);
+    // By its full path, which on Windows has a space in it.
+    const git = windows ? ".*git\\.exe\"?" : "\\S*git";
+    assert.match(out.stderr, new RegExp(`^Command failed: ${git} .*${shown.replace("\\", "\\\\")}/package\\.json.*[^n]\\n$`));
   });
 });

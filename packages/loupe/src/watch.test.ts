@@ -194,7 +194,8 @@ describe("the watch's output", () => {
 
   it("is the build's on the Node side: tsc6, built as the watch builds it, writes the modules dist has", () => {
     const out = path.join(scratch, "tsc");
-    const tsc = spawnSync(path.join(pkg, "node_modules", ".bin", "tsc6"), ["-p", "tsconfig.build.json", "--outDir", out], { cwd: pkg, encoding: "utf8" });
+    // Run by Node: the one in `.bin` is a shell script, which Windows does not start.
+    const tsc = spawnSync(process.execPath, [path.join(pkg, "node_modules", "typescript", "bin", "tsc6"), "-p", "tsconfig.build.json", "--outDir", out], { cwd: pkg, encoding: "utf8" });
     expect(tsc.status, tsc.stdout).toBe(0);
     expect([...changes(out, dist, { only: isNodeSideModule }).keys()]).toEqual([]);
   });

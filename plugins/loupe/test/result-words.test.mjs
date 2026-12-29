@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { readLf } from "../../../packages/loupe/test/any-system.mjs";
 import { REASONS } from "../scripts/ledger.mjs";
 import { render, verdict } from "../scripts/lockfile.mjs";
 import {
@@ -22,7 +23,7 @@ import { RESULTS } from "../scripts/upgrade.mjs";
 
 const plugin = fileURLToPath(new URL("..", import.meta.url));
 const repo = path.resolve(plugin, "../..");
-const read = (file) => readFileSync(path.join(repo, file), "utf8");
+const read = (file) => readLf(path.join(repo, file));
 const schema = JSON.parse(read("packages/loupe/result.schema.json"));
 const { $defs: defs, properties: top } = schema;
 

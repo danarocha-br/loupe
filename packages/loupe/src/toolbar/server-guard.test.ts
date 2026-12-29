@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readLf } from "../../test/any-system.mjs";
 
 // Everything an action reads or writes once it lets a call through, and every line it
 // says in the terminal: `warnOnce` itself would say each only once for the whole file.
@@ -139,7 +140,7 @@ describe("every Server Action of the Toolbar", () => {
   const exported = readdirSync(toolbar)
     .filter((file) => /\.tsx?$/.test(file) && /^\s*"use server"/.test(readFileSync(path.join(toolbar, file), "utf8")))
     .flatMap((file) =>
-      [...readFileSync(path.join(toolbar, file), "utf8").matchAll(/^export async function (\w+)\([^{]*\{\n(?:\s*\/\/[^\n]*\n)*\s*([^\n]*)/gm)].map(
+      [...readLf(path.join(toolbar, file)).matchAll(/^export async function (\w+)\([^{]*\{\n(?:\s*\/\/[^\n]*\n)*\s*([^\n]*)/gm)].map(
         (match) => ({ name: match[1] as string, opens: match[2] as string }),
       ),
     );

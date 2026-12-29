@@ -1,5 +1,5 @@
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packageManagerFor } from "../package-manager/package-manager.js";
 import { npm } from "../package-manager/npm.js";
@@ -84,7 +84,7 @@ describe("the root a command takes", () => {
   it("is findRepoRoot's, and the folder itself where that would throw", () => {
     const root = makeRepo({ "app/page.tsx": "", "package.json": { name: "shop" } }, {});
     expect(() => findRepoRoot(`${root}/app`)).toThrow(/No git repository above/);
-    expect(repoRootOrHere(`${root}/app`)).toBe(`${root}/app`);
+    expect(repoRootOrHere(`${root}/app`)).toBe(path.join(root, "app"));
   });
 
   it("is where .git is for one app with no workspace, from any folder of it", () => {
@@ -110,7 +110,7 @@ describe("the root rule", () => {
     const pnpm = makeRepo({ ".git/HEAD": "", "apps/web/package.json": { name: "web", workspaces: ["local/*"] } });
     expect(repoRootAbove(`${pnpm}/apps/web/app`)).toBe(pnpm);
     const npm = makeRepo({ ".git/HEAD": "", "tools/package.json": { workspaces: ["packages/*"] }, "tools/packages/a/x.ts": "" }, {});
-    expect(repoRootAbove(`${npm}/tools/packages/a`)).toBe(`${npm}/tools`);
+    expect(repoRootAbove(`${npm}/tools/packages/a`)).toBe(path.join(npm, "tools"));
     const single = makeRepo({}, noWorkspaceRepo);
     expect(repoRootAbove(`${single}/app`)).toBe(single);
     expect(repoRootAbove(makeRepo({ "app/page.tsx": "" }, {}))).toBeUndefined();
@@ -229,8 +229,8 @@ describe("a package.json saved with a byte order mark", () => {
   it.skipIf(findWorkspace(tmpdir()) !== undefined)("declares the root a command takes, not the git repository around it", () => {
     const root = shopInside();
     for (const from of folders) {
-      expect(repoRootOrHere(`${root}/${from}`), from).toBe(`${root}/shop`);
-      expect(findRepoRoot(`${root}/${from}`), from).toBe(`${root}/shop`);
+      expect(repoRootOrHere(`${root}/${from}`), from).toBe(path.join(root, "shop"));
+      expect(findRepoRoot(`${root}/${from}`), from).toBe(path.join(root, "shop"));
     }
   });
 
