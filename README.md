@@ -594,13 +594,10 @@ scripts/check-packed-bin.sh
 
 ### Releasing
 
-The product pins Loupe exactly, so every release is a new version:
-
-```bash
-cd packages/loupe && npm publish --access public
-```
-
-`prepack` builds `dist` first. The plugin pins the release it installs; see
+The product pins Loupe exactly, so every release is a new version. The
+`publish` workflow publishes it to npm from the release pull request's branch,
+started by hand and approved, and the pull request merges after that. The steps,
+the one-time setup and how to publish by hand are in
 [Releasing](plugins/loupe/README.md#releasing) in the plugin's README.
 
 ## Licence
