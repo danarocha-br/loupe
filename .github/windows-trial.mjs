@@ -183,6 +183,19 @@ run("teammate: git status", "git status --porcelain --untracked-files=all && git
 run("teammate: remove", `${exec} remove --allow-dirty`, mate);
 run("teammate: git status after remove", "git status --porcelain --untracked-files=all && git diff HEAD~1 --stat", mate);
 
+// The same checkout, with the branch's CLI.
+const mate2 = path.join(base, "teammate-branch");
+const branch = `node "${path.join(loupeRepo, "packages", "loupe", "dist", "bin.js")}"`;
+run("branch CLI: clone", `git clone -q "${clone}" "${mate2}"`, base);
+run("branch CLI: install", frozen, mate2);
+run("branch CLI: generate --check", `${branch} generate --check`, mate2);
+run("branch CLI: doctor", `${branch} doctor`, mate2);
+run("branch CLI: init again", `${branch} init`, mate2);
+run("branch CLI: an uncommitted edit stops remove", `echo // unsaved>> next.config.ts && ${branch} remove`, mate2);
+run("branch CLI: restore the edit", "git checkout -- next.config.ts", mate2);
+run("branch CLI: remove", `${branch} remove`, mate2);
+run("branch CLI: git status after remove", "git status --porcelain --untracked-files=all && git diff HEAD~1 --stat", mate2);
+
 run("remove", `${exec} remove`, clone);
 run("git status after remove", "git status --porcelain --untracked-files=all", clone);
 run("against the app before Loupe", "git diff HEAD~1 --stat && git diff HEAD~1 -- . \":(exclude)package-lock.json\" \":(exclude)pnpm-lock.yaml\"", clone);

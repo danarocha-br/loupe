@@ -87,6 +87,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # As CI's verify job does: several plugin tests run the CLI built here.
+      - run: pnpm --filter @danarocha/loupe build
       - name: Plugin tests
         run: pnpm --filter @danarocha/loupe-installer test
 
@@ -108,5 +110,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      # The branch's CLI, for the teammate's clone checked with the fixes.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @danarocha/loupe build
       - name: Install trial
         run: node .github/windows-trial.mjs ${{ matrix.pm }}
