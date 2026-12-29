@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { REASONS, Refusal } from "./ledger.mjs";
+import { launch } from "./program.mjs";
 
 /** git's own refusal of a bare repository it finds by itself. git 2.38 brought it; an older one ignores it. */
 const NO_EMBEDDED = ["-c", "safe.bareRepository=explicit"];
@@ -48,8 +49,9 @@ export function refuseEmbedded(dir) {
 /** What `git <args>` prints, run in `cwd`. Throws when git fails, its words in the error, and as `refuseEmbedded` does. */
 export function git(cwd, args) {
   refuseEmbedded(cwd);
-  return execFileSync("git", [...NO_EMBEDDED, ...args], {
-    cwd,
+  const run = launch("git", [...NO_EMBEDDED, ...args], cwd);
+  return execFileSync(run.file, run.args, {
+    ...run.options,
     encoding: "utf8",
     // A lockfile, or the status of a big tree, passes the default 1 MiB.
     maxBuffer: 1 << 28,

@@ -9,6 +9,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
+import { launch } from "./program.js";
 
 /** git's own refusal of a bare repository it finds by itself. git 2.38 brought it; an older one ignores it. */
 const NO_EMBEDDED = ["-c", "safe.bareRepository=explicit"];
@@ -39,8 +40,9 @@ export const embeddedText = (embedded: string) =>
 export function git(cwd: string, args: readonly string[]): string {
   const embedded = embeddedRepo(cwd);
   if (embedded !== undefined) throw new Error(embeddedText(embedded));
-  return execFileSync("git", [...NO_EMBEDDED, ...args], {
-    cwd,
+  const run = launch("git", [...NO_EMBEDDED, ...args], cwd);
+  return execFileSync(run.file, run.args, {
+    ...run.options,
     encoding: "utf8",
     // The status of a big tree lists every untracked file, and passes the default 1 MiB long before git is slow.
     maxBuffer: 256 * 1024 * 1024,

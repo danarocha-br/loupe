@@ -2,8 +2,8 @@ name: windows
 
 # A narrow check that what Loupe does on Windows keeps working, from a checkout with CRLF line endings, as Git for
 # Windows makes one by default: ci's Ubuntu runners can't see that. It is not the whole suite, and the README still
-# says Windows is not supported: installing fails there (PER-575), and many tests assume Unix (PER-577). Add a test
-# file here once it passes on Windows.
+# says Windows is not supported: no install has been tried there from start to finish, and many tests assume Unix
+# (PER-577). Add a test file here once it passes on Windows.
 on:
   push:
     branches: [main]
@@ -36,4 +36,7 @@ jobs:
       - name: Generated files are up to date
         run: node packages/loupe/dist/bin.js generate --check --out fixture/app/loupe
       - name: Test
-        run: pnpm --filter @danarocha/loupe exec vitest run src/dirty-tree.test.ts src/git.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/init/touch-points.test.ts
+        run: pnpm --filter @danarocha/loupe exec vitest run src/dirty-tree.test.ts src/git.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/init/touch-points.test.ts src/program.test.ts
+      # The Installer plugin's own copy of how a program is started, against the CLI's just built.
+      - name: Test the plugin's copy
+        run: node --test plugins/loupe/test/program.test.mjs

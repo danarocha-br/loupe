@@ -485,6 +485,6 @@ describe("a name with a line break in it", () => {
     const out = run(root, "bump", "--app", app);
     assert.equal(out.status, 2);
     assert.equal(linesOf(out.stderr).length, 1, out.stderr);
-    assert.match(out.stderr, /^Command failed: git .*apps\/web\\nshop\/package\.json.*[^n]\n$/);
+    assert.match(out.stderr, /^Command failed: \S*git .*apps\/web\\nshop\/package\.json.*[^n]\n$/);
   });
 });

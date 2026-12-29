@@ -37,20 +37,21 @@ Loupe 0.x supports one setup, the one it was proven on:
 > a workspace package with its source (shadcn on Base UI; an app's own
 > components are not tested yet).
 
-**Windows is not supported yet.** The install, `/loupe:install`, fails there at
-its compatibility check, because it can't run npm or pnpm. The check doesn't
-grade the operating system, so nothing else says so. Loupe's command, run
-directly rather than through the plugin, was tried on a single app under npm and
-under pnpm:
+**Windows is not supported yet.** 0.2.3 is the first release that can run npm
+and pnpm there, and neither the install, `/loupe:install`, nor `remove` has been
+tried on Windows from start to finish since. The check the install starts with
+doesn't grade the operating system, so nothing else says so. Loupe 0.2.2's
+command, run directly rather than through the plugin, was tried on a single app
+under npm and under pnpm:
 
 - `init`, `doctor`, `next dev` and `next build` worked.
 - `remove` restored the app's code, then failed to run npm or pnpm: Loupe's
   dependencies stayed in `package.json` and the lockfile, and so did
-  `loupe/loupe.ledger.json`.
+  `loupe/loupe.ledger.json`. 0.2.3 starts them.
 - With Git's default line endings, 0.2.2 fails in a fresh clone of an installed
   app: `doctor`, `generate` and `init` take generated files for hand edits, and
-  `remove` leaves most of them, with every line of `app/layout.tsx` changed. The
-  next release fixes this.
+  `remove` leaves most of them, with every line of `app/layout.tsx` changed.
+  0.2.3 fixes this.
 
 A workspace and the Toolbar in a Windows browser haven't been tried.
 
