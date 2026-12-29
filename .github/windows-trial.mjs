@@ -126,7 +126,16 @@ function reportEndings(label, dir, files) {
   if (found.mixed.length) note(`mixed: ${found.mixed.join("; ")}`);
   return found;
 }
-const snapshot = (dir) => new Map(tracked(dir).map((file) => [file, readFileSync(path.join(dir, file))]));
+// A deleted file stays in the index until it is staged.
+const snapshot = (dir) =>
+  new Map(tracked(dir).filter((file) => existsSync(path.join(dir, file))).map((file) => [file, readFileSync(path.join(dir, file))]));
+const PNPM_WORKSPACE = "pnpm-workspace.yaml";
+
+/** pnpm's own entry for a version published under a day ago, which the remove skill leaves (on macOS too). */
+function onlyPnpmAgeEntry(dir, commit) {
+  const lines = git(dir, ["diff", commit, "--", PNPM_WORKSPACE]).split("\n").filter((line) => /^[+-](?![+-]{2} )/.test(line));
+  return lines.length > 0 && lines.every((line) => /^\+(\r?$|minimumReleaseAgeExclude:|\s+- ['"]?@danarocha\/loupe@[\d. |]+['"]?)\r?$/.test(line));
+}
 
 /** Every file that differs, byte for byte, from the snapshot taken before the install. */
 function differences(dir, before) {
@@ -234,6 +243,7 @@ function runInstall(r, dir, fallback) {
   const cwd = path.join(dir, step?.cwd ?? r.installCommand?.cwd ?? ".");
   note(`install command: ${command?.join(" ")}`);
   if (!command) return check("an install command was given", false);
+  if (existsSync(path.join(dir, PNPM_WORKSPACE))) reportEndings("pnpm-workspace.yaml before the install command", dir, [PNPM_WORKSPACE]);
   const done = sh(command.join(" "), cwd);
   return check(`install (${command.join(" ")})`, done.status === 0, done.status === 0 ? "" : done.stderr.trim().slice(-600));
 }
@@ -260,7 +270,9 @@ function install(dir) {
   note(`changed by the install:\n${status(dir).join("\n")}`);
   const changed = status(dir).map((line) => line.slice(3));
   const found = reportEndings("files the install changed or wrote", dir, changed);
-  check("no file is left with mixed line endings", found.mixed.length === 0, found.mixed.join("; "));
+  // pnpm writes that file itself; its endings are noted, not checked.
+  const ours = found.mixed.filter((file) => !file.startsWith(PNPM_WORKSPACE));
+  check("no file is left with mixed line endings, but pnpm's own", ours.length === 0, ours.join("; "));
   return true;
 }
 
@@ -417,11 +429,13 @@ function remove(dir, label, { before, commit }) {
   }
   note(`git status after remove:\n${status(dir).join("\n")}`);
   if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) note(`pnpm-workspace.yaml now:\n${readFileSync(path.join(dir, "pnpm-workspace.yaml"), "utf8")}`);
-  const diff = git(dir, ["diff", commit, "--stat"]).trim();
+  const pnpmEntry = onlyPnpmAgeEntry(dir, commit);
+  if (pnpmEntry) note("pnpm-workspace.yaml keeps only pnpm's minimumReleaseAgeExclude entry");
+  const diff = git(dir, ["diff", commit, "--stat", "--", ".", ...(pnpmEntry ? [`:(exclude)${PNPM_WORKSPACE}`] : [])]).trim();
   note(`git diff ${commit} --stat:\n${diff || "(none)"}`);
   console.log(`::group::git diff ${commit}\n${git(dir, ["diff", commit, "--", ".", ":(exclude)*-lock.json", ":(exclude)*-lock.yaml"])}\n::endgroup::`);
   if (before) {
-    const found = differences(dir, before);
+    const found = differences(dir, before).filter((file) => !(pnpmEntry && file === `${PNPM_WORKSPACE} (content)`));
     check("every file is byte for byte as before the install", found.length === 0, found.join("; "));
   } else {
     check("no content differs from before the install", diff === "", diff);
@@ -452,7 +466,7 @@ function installOld(dir) {
   must(exe === "npm" ? "npm install" : "pnpm install", dir);
   must("git add -A", dir);
   must("git commit -q -m loupe", dir);
-  const version = JSON.parse(readFileSync(path.join(dir, "loupe", "loupe.ledger.json"), "utf8")).loupe;
+  const version = JSON.parse(readFileSync(path.join(dir, "loupe", "loupe.ledger.json"), "utf8")).loupe.version;
   return check(`Loupe ${OLD} is installed and committed`, version === OLD && status(dir).length === 0, `${version} ${status(dir).join(", ")}`);
 }
 
@@ -539,6 +553,14 @@ if (await attempt("create the app", createApp)) {
     await attempt("next dev", () => devServer(designer, "next dev", browserStep(designer)));
     section = "commit the install";
     note(`git status before the commit:\n${status(designer).join("\n")}`);
+    // `next dev` writes its own rules for agents; they're committed apart, so they aren't counted as the install's.
+    const nexts = status(designer).map((line) => line.slice(3)).filter((file) => /(^|\/)(AGENTS|CLAUDE)\.md$/.test(file));
+    if (nexts.length) {
+      note(`written by next dev, committed apart: ${nexts.join(", ")}`);
+      for (const file of nexts) before.set(file, readFileSync(path.join(designer, file)));
+      must(`git add -- ${nexts.map(q).join(" ")}`, designer);
+      must(`git commit -q -m ${q("next dev")}`, designer);
+    }
     must("git add -A", designer);
     must("git commit -q -m loupe", designer);
     const teammate = path.join(base, "teammate copy");
