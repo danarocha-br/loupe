@@ -147,6 +147,7 @@ async function assertUntouched(name, files, env = {}) {
   return path.relative(path.join(top, name, "own"), from).split(path.sep);
 }
 
+// Not on Windows: the programs this checkout plants, and its script shell, are shell scripts.
 describe("fetching a release from a checkout that configures its own", { skip: process.platform === "win32" }, () => {
   it("is not steered under pnpm", async () => {
     const from = await assertUntouched("pnpm", ({ other, shell, hook, log }) => ({

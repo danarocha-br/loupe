@@ -28,6 +28,7 @@ import {
   jsonSavedWithBom,
   sourcesSavedWithBom,
 } from "../compat/repo.fixture.js";
+import { posix } from "../../test/any-system.mjs";
 
 const LAYOUT = "apps/web/app/layout.tsx";
 
@@ -85,7 +86,7 @@ function generatedAdapter(root: string): string {
     readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const found = walk(dir)[0];
   if (!found) throw new Error("no Adapter generated");
-  return path.relative(root, found);
+  return posix(path.relative(root, found));
 }
 
 describe("loupe remove after init", () => {

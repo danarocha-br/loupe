@@ -1,11 +1,18 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cli, committedRepo, git as fixtureGit, installedRepo, makeRepo, snapshot } from "./compat/repo.fixture.js";
 import { uncommittedGuarded } from "./dirty-tree.js";
 import { git } from "./git.js";
+import { removeScratch } from "../test/any-system.mjs";
+import { gitStandIn } from "../test/stand-in.mjs";
 
-afterEach(() => vi.unstubAllEnvs());
+const gitBins: string[] = [];
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const dir of gitBins.splice(0)) removeScratch(dir);
+});
 
 /** Each way a repository's config names a program that a command the CLI runs would start. */
 const CONFIGS: Record<string, Record<string, string>> = {
@@ -36,11 +43,10 @@ function embed(root: string, config: Record<string, string>): () => boolean {
 
 /** Puts a git first on the PATH that takes `safe.bareRepository` and does nothing with it, as one before 2.38. */
 function olderGit(): void {
-  const dirs = (process.env.PATH ?? "").split(path.delimiter);
-  const real = dirs.map((dir) => path.join(dir, "git")).find((file) => existsSync(file));
-  const bin = makeRepo({ git: `#!/bin/sh\nif [ "$2" = safe.bareRepository=explicit ]; then shift 2; fi\nexec "${real}" "$@"\n` }, {});
-  chmodSync(path.join(bin, "git"), 0o755);
-  vi.stubEnv("PATH", [bin, ...dirs].join(path.delimiter));
+  const bin = mkdtempSync(path.join(tmpdir(), "loupe-older-git-"));
+  gitBins.push(bin);
+  gitStandIn(bin, 'if (args[1] === "safe.bareRepository=explicit") args = args.slice(2);');
+  vi.stubEnv("PATH", [bin, process.env.PATH].join(path.delimiter));
 }
 
 describe("a bare repository the checkout holds", () => {

@@ -125,6 +125,7 @@ describe("loupe check on a repo with no workspace", () => {
   it("says so of an app moved below the root after its install, and reads past a folder it can't open", async () => {
     const { root } = await installed();
     mkdirSync(join(root, "data"));
+    // Windows has no permission bits for this to take away, and the superuser passes them: there it is only read.
     chmodSync(join(root, "data"), 0);
     for (const entry of ["app", "components", "lib", "package.json", "next.config.ts", "tsconfig.json", "components.json"]) {
       mkdirSync(join(root, "web"), { recursive: true });

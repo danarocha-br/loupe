@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readLf } from "../../../packages/loupe/test/any-system.mjs";
 import {
   APP_FOLDER,
   APP_FOLDER_LEDGER,
@@ -68,7 +69,7 @@ describe("the Installer plugin", () => {
     const skills = readdirSync(path.join(plugin, "skills")).sort();
     assert.deepEqual(skills, ["doctor", "install", "remove", "upgrade"]);
     for (const skill of skills) {
-      const text = readFileSync(path.join(plugin, "skills", skill, "SKILL.md"), "utf8");
+      const text = readLf(path.join(plugin, "skills", skill, "SKILL.md"));
       const front = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
       assert.match(front, new RegExp(`^name: ${skill}$`, "m"));
       assert.match(front, /^description: \S/m);

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { unsealable, windows } from "../../../packages/loupe/test/any-system.mjs";
+import { standIn } from "../../../packages/loupe/test/stand-in.mjs";
 import { predatesJson } from "../scripts/loupe.mjs";
 import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
 
@@ -56,13 +58,13 @@ function scratch({ npm = false } = {}) {
   );
   const into = `node_modules/${LOUPE_PACKAGE}`;
   for (const tool of ["pnpm", "npm"]) {
-    const file = write(
+    standIn(
       bin,
       tool,
-      `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(path.join(top, `${tool}-ran`))}\n` +
-        `mkdir -p ${into}\ncp ${JSON.stringify(path.join(top, "release"))}/* ${into}/\n`,
+      `const fs = require("node:fs");\n` +
+        `fs.writeFileSync(${JSON.stringify(path.join(top, `${tool}-ran`))}, process.argv.slice(2).join("\\n") + "\\n");\n` +
+        `fs.cpSync(${JSON.stringify(path.join(top, "release"))}, ${JSON.stringify(into)}, { recursive: true });\n`,
     );
-    chmodSync(file, 0o755);
   }
   return { top, repo, outside: path.join(top, "outside"), bin };
 }
@@ -92,10 +94,13 @@ function run(s, script, args) {
   return { ...result, pnpm: lines("pnpm-ran"), npm: lines("npm-ran"), loupe: lines("loupe-ran") };
 }
 
-/** Every `ran` marker under `dir`. */
+/** Every `ran` marker under `dir`, following no link. */
 function ranUnder(dir) {
-  const out = spawnSync("find", [dir, "-name", "ran"], { encoding: "utf8" }).stdout.trim();
-  return out === "" ? [] : out.split("\n");
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    if (entry.name === "ran") return [file];
+    return entry.isDirectory() ? ranUnder(file) : [];
+  });
 }
 
 describe("the runner and a crafted ledger version", () => {
@@ -517,7 +522,7 @@ describe("the runner and the app's installed copy", () => {
     assert.match(result.stderr, /package\.json can't be resolved to a file/);
   });
 
-  it("refuses a copy it can't look into, rather than take it for none and fetch a release", { skip: process.getuid?.() === 0 }, () => {
+  it("refuses a copy it can't look into, rather than take it for none and fetch a release", { skip: unsealable }, () => {
     const s = scratch();
     const dir = copy(s.repo, "apps/web");
     ledger(s.repo);
@@ -532,7 +537,7 @@ describe("the runner and the app's installed copy", () => {
     }
   });
 
-  it("names a copy's unreadable package.json as unreadable, not as isn't JSON", { skip: process.getuid?.() === 0 }, () => {
+  it("names a copy's unreadable package.json as unreadable, not as isn't JSON", { skip: unsealable }, () => {
     const s = scratch();
     const manifest = path.join(copy(s.repo, "apps/web"), "package.json");
     ledger(s.repo);
@@ -683,6 +688,8 @@ describe("the runner and the copy npm hoists", () => {
       for (const holder of [".", "apps/web"]) {
         const bin = path.join(s.repo, holder, "node_modules/.bin");
         chmodSync(write(bin, "loupe", `#!/usr/bin/env node\n${marker(bin)}`), 0o755);
+        // What Windows would run for `loupe`, as npm writes one beside the script.
+        if (windows) write(bin, "loupe.cmd", `@"${process.execPath}" "%~dp0loupe" %*\r\n`);
       }
       const result = run({ ...s, bin: `${path.join(s.repo, "node_modules/.bin")}${path.delimiter}${s.bin}` }, RUNNER, ["doctor"]);
       assert.equal(result.status, 0, result.stderr);
@@ -692,7 +699,9 @@ describe("the runner and the copy npm hoists", () => {
   });
 });
 
-describe("the runner and a name with a line break in it", () => {
+const NO_LINE_BREAKS = windows && "Windows forbids a line break in a name";
+
+describe("the runner and a name with a line break in it", { skip: NO_LINE_BREAKS }, () => {
   it("runs the app's copy, and names its folder on one line", () => {
     const s = scratch();
     const app = "apps/web\nshop";

@@ -130,7 +130,7 @@ const tar = (...args: string[]) => execFileSync("tar", args, { encoding: "utf8",
 /** The files in an npm tarball, relative to the package. */
 export function packedFiles(tarball: string): string[] {
   return tar("-tzf", tarball)
-    .split("\n")
+    .split(/\r?\n/)
     .filter(Boolean)
     .map((entry) => entry.replace(/^package\//, ""));
 }

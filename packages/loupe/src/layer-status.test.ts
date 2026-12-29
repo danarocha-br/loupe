@@ -9,6 +9,7 @@ import { stampJson } from "./generate/header.js";
 import { formatOf, generateCommand, readLayerStatus, writeAgainCommand } from "./layer-status.js";
 import { hashFile } from "./meta/sources.js";
 import { stableJson } from "./meta/write.js";
+import { posix, posixShell, windows } from "../test/any-system.mjs";
 
 /** A repo with one design-system module and the Product layer `generate` would write for it. */
 function repo(layer = "packages/loupe") {
@@ -340,12 +341,14 @@ describe("generateCommand", () => {
     const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-quote-")));
     writeFileSync(path.join(dir, "pnpm-workspace.yaml"), "");
     try {
-      for (const name of ["Web App", "it's", "$(touch ran)", "`touch ran`", "a;touch ran", "*", "~", "a\\b", "x'\"$HOME\"'y"]) {
+      const names = ["Web App", "it's", "$(touch ran)", "`touch ran`", "a;touch ran", "*", "~", "a\\b", "x'\"$HOME\"'y"];
+      // Windows reads `\` as a separator, so there `a\b` is two folders.
+      for (const name of windows ? names.filter((name) => name !== "a\\b") : names) {
         const app = path.join(dir, "apps", name);
         const layer = path.join(dir, "layers", name);
         const command = generateCommand({ root: dir, adaptList: path.join(layer, "adapt-list.json"), app });
         // The shell splits and unquotes the arguments; printf prints each on its own line.
-        const argv = execFileSync("/bin/sh", ["-c", `set -- ${command.replace(/^pnpm /, "")}; printf '%s\\n' "$@"`], { cwd: dir, encoding: "utf8" });
+        const argv = execFileSync(posixShell(), ["-c", `set -- ${command.replace(/^pnpm /, "")}; printf '%s\\n' "$@"`], { cwd: dir, encoding: "utf8" });
         expect(argv.split("\n").slice(0, -1)).toEqual(["-C", `apps/${name}`, "exec", "loupe", "generate", "--out", `../../layers/${name}`]);
       }
       expect(readdirSync(dir)).toEqual(["pnpm-workspace.yaml"]);
@@ -369,7 +372,7 @@ function snapshotDir(dir: string): Record<string, string> {
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (entry.isFile()) {
       const full = path.join(entry.parentPath, entry.name);
-      out[path.relative(dir, full)] = readFileSync(full, "utf8");
+      out[posix(path.relative(dir, full))] = readFileSync(full, "utf8");
     }
   }
   return out;

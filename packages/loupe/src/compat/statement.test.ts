@@ -19,6 +19,7 @@ import {
 } from "./repo.fixture.js";
 import { detectSetup } from "./setup.js";
 import { type Grade, type Item, STATEMENT } from "./statement.js";
+import { readLf } from "../../test/any-system.mjs";
 
 /**
  * A repo (`installable` unless said) with `files` written over it, checked on Node `node`. One refused before any part
@@ -222,7 +223,7 @@ function gradeOf({ base = installable, files = {}, node = "22.22.2", refused }: 
   return grade({ setup: found.setup, layer: { place: placeAt(root), taken: folderTaken(root) }, nodeVersion: node, mode: "full" }).items.find((i) => i.key === key)?.grade;
 }
 
-const readme = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const readme = (path: string) => readLf(new URL(path, import.meta.url));
 
 /** The README's section on support: from its heading to the next. */
 const section = readme("../../../../README.md").split("\n## Is your setup supported?\n")[1]?.split("\n## ")[0] ?? "";

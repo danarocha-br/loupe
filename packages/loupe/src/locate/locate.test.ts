@@ -7,6 +7,7 @@ import { loaderContext } from "../loader-runtime.js";
 import { isName, nameInJson } from "../proposal/strings.js";
 import { howToApply, type Proposal, type ProposalChange } from "../proposal/types.js";
 import { applied, type ChangeReport, locateProposal } from "./locate.js";
+import { posix, readLf } from "../../test/any-system.mjs";
 
 // The real fixture, read the way the dev loader reads it: what `loupe locate` sees.
 const ROOT = realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../.."));
@@ -58,8 +59,8 @@ function locate(proposal: Proposal, edited: Record<string, string> = {}) {
   return locateProposal(proposal, {
     context: loaderContext({ root: ROOT, adaptList: ADAPT_LIST }),
     readFile: (file) => {
-      const relative = path.relative(ROOT, file);
-      if (relative in edited) return edited[relative] ?? null;
+      const relative = posix(path.relative(ROOT, file));
+      if (relative in edited) return asCheckedOut(edited[relative]);
       try {
         return readFileSync(file, "utf8");
       } catch {
@@ -69,7 +70,11 @@ function locate(proposal: Proposal, edited: Record<string, string> = {}) {
   });
 }
 
-const menu = () => readFileSync(path.join(ROOT, MENU), "utf8");
+/** With LF whatever the checkout wrote, so that the edits below find their lines. */
+const menu = () => readLf(path.join(ROOT, MENU));
+/** `source` in the line breaks the checkout wrote, so that `loupe locate` reads an edited file as it would the file. */
+const asCheckedOut = (source: string | undefined) =>
+  (readFileSync(path.join(ROOT, MENU), "utf8").includes("\r\n") ? source?.replace(/\n/g, "\r\n") : source) ?? null;
 const toDefault = change({ id: "c1", component: "DropdownMenuItem", anchor: REMOVE, total: 2, props: [{ name: "variant", current: "destructive", proposed: "default", writtenAs: "literal" }] });
 
 describe("loupe locate", () => {

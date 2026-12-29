@@ -143,7 +143,7 @@ describe("loupe locate, the command", () => {
     expect(pending.out).toContain('    `variant` → "default" · to do: written "destructive"');
 
     const file = path.join(root, MENU);
-    writeFileSync(file, readFileSync(file, "utf8").replace('variant="destructive"\n            disabled', 'variant="default"\n            disabled'));
+    writeFileSync(file, readFileSync(file, "utf8").replace(/variant="destructive"(\r?\n +)disabled/, 'variant="default"$1disabled'));
     const done = await locate(["--check"], copied("default"), app);
     expect(done.out).toContain('    `variant` → "default" · in the code');
     expect(done.out.at(-1)).toBe("Every Apply change is in the code.");
@@ -182,7 +182,8 @@ describe("loupe locate, the command", () => {
     const err: string[] = [];
     const code = await run(["locate"], { out: (line) => out.push(line), err: (line) => err.push(line), cwd: APP, read: async () => copied("default") });
     expect(code).toBe(1);
-    expect(err[0]).toMatch(/^No adapt-list\.json at .*packages\/loupe\/adapt-list\.json: pass --out/);
+    expect(err[0]).toMatch(/^No adapt-list\.json at /);
+    expect(err[0]).toContain(`${path.join("packages", "loupe", "adapt-list.json")}: pass --out`);
   });
 
   it("takes one file, --check, --out and --root", () => {

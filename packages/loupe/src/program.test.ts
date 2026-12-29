@@ -1,16 +1,17 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cli, git as fixtureGit, installedRepo } from "./compat/repo.fixture.js";
 import { git } from "./git.js";
+import { removeScratch } from "../test/any-system.mjs";
 import { childEnv, launch } from "./program.js";
 
 const made: string[] = [];
 afterEach(() => {
   vi.unstubAllEnvs();
-  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of made.splice(0)) removeScratch(dir);
 });
 
 function scratch(): string {
@@ -41,6 +42,7 @@ function places() {
 
 const posix = (...folders: string[]) => ({ env: { PATH: folders.join(":") }, platform: "linux" as const });
 
+// Unix's own rules, on programs that are shell scripts: "on a Windows machine", below, holds what Windows does.
 describe.skipIf(process.platform === "win32")("where a program is taken from", () => {
   it("is the first absolute folder of PATH that holds it, by its full path", () => {
     const { repo, tools, top } = places();
@@ -222,7 +224,7 @@ describe("on Windows", () => {
 });
 
 // The commands themselves, with a program of the repository's own where a bare name would find it first: a `.` ahead
-// in PATH here, as Windows looks in that folder by itself.
+// in PATH here, as Windows looks in that folder by itself. Not on Windows: the programs are shell scripts.
 describe.skipIf(process.platform === "win32")("a program the repository holds", () => {
   const planted = (root: string, name: string) => program(root, name, `#!/bin/sh\ntouch "${path.join(root, "ran")}"\n`);
   const dotFirst = (...before: string[]) => vi.stubEnv("PATH", [".", ...before, process.env.PATH ?? ""].join(":"));

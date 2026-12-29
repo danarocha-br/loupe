@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { standIn } from "../../../packages/loupe/test/stand-in.mjs";
 import { classify, importers, NPM, npmImporters, npmInstalls, npmLeftovers, pnpmInstalls, render, verdict, withoutEntries } from "../scripts/lockfile.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/lockfile.mjs", import.meta.url));
@@ -438,6 +439,10 @@ describe("the report's lines", () => {
   });
 });
 
+/** A stand-in `tool` that adds its name and arguments to `calls`, and exits `exit`. */
+const recording = (tool, calls, exit = 0) =>
+  `require("node:fs").appendFileSync(${JSON.stringify(calls)}, [${JSON.stringify(tool)}, ...process.argv.slice(2)].join(" ") + "\\n");\nprocess.exit(${exit});\n`;
+
 describe("npm lockfile restore", () => {
   const made = [];
   after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
@@ -454,8 +459,7 @@ describe("npm lockfile restore", () => {
     const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
     made.push(bin);
     const calls = path.join(bin, "calls");
-    writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "npm $*" >> "${calls}"\nexit ${exit}\n`);
-    chmodSync(path.join(bin, "npm"), 0o755);
+    standIn(bin, "npm", recording("npm", calls, exit));
     const git = (...args) => execFileSync("git", args, { cwd: work, encoding: "utf8" });
     git("init", "-q");
     git("config", "user.email", "t@example.com");
@@ -642,10 +646,7 @@ describe("a single app, a repo with no workspace", () => {
     // Outside the repository: no program is taken from inside it.
     const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
     made.push(bin);
-    for (const tool of ["pnpm", "npm"]) {
-      writeFileSync(path.join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${path.join(bin, "calls")}"\n`);
-      chmodSync(path.join(bin, tool), 0o755);
-    }
+    for (const tool of ["pnpm", "npm"]) standIn(bin, tool, recording(tool, path.join(bin, "calls")));
     const run = (command, ...ahead) =>
       spawnSync(process.execPath, [SCRIPT, command], {
         cwd: work,
@@ -690,14 +691,13 @@ describe("a single app, a repo with no workspace", () => {
   });
 
   // A `.` ahead in PATH finds the repository's own program by a bare name, as Windows does by itself.
-  it("puts the lockfile back with the pnpm outside the repository, not the one it holds", { skip: process.platform === "win32" }, () => {
+  it("puts the lockfile back with the pnpm outside the repository, not the one it holds", () => {
     const { work, put, run, calls, lock } = repo("pnpm-lock.yaml", pnpmText("5.9.3"), {
       "pnpm-lock.yaml": pnpmText("6.0.3", LOUPE),
       "loupe/loupe.ledger.json": LEDGER_TEXT,
     });
     put({ "pnpm-lock.yaml": pnpmText("6.0.3"), "loupe/loupe.ledger.json": null });
-    writeFileSync(path.join(work, "pnpm"), "#!/bin/sh\ntouch ran\n");
-    chmodSync(path.join(work, "pnpm"), 0o755);
+    standIn(work, "pnpm", `require("node:fs").writeFileSync(${JSON.stringify(path.join(work, "ran"))}, "");`);
     const out = run("restore", ".");
     assert.equal(existsSync(path.join(work, "ran")), false);
     assert.equal(out.status, 0, out.stderr);
@@ -738,10 +738,7 @@ describe("lockfile restore", () => {
   // Outside the repository: no program is taken from inside it.
   const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
   after(() => rmSync(bin, { recursive: true, force: true }));
-  const fakePnpm = (exitCode) => {
-    writeFileSync(path.join(bin, "pnpm"), `#!/bin/sh\necho "pnpm $*" >> "${path.join(bin, "calls")}"\nexit ${exitCode}\n`);
-    chmodSync(path.join(bin, "pnpm"), 0o755);
-  };
+  const fakePnpm = (exitCode) => standIn(bin, "pnpm", recording("pnpm", path.join(bin, "calls"), exitCode));
   const run = (...args) =>
     spawnSync(process.execPath, [SCRIPT, ...args], {
       cwd: work,

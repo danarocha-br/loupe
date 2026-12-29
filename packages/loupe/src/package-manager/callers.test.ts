@@ -2,7 +2,7 @@
 // are held by the tests of what each command prints. These run each command in an npm workspace, so anything still
 // spelled "pnpm" by hand shows up.
 
-import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +22,7 @@ import { generateCommand } from "../layer-status.js";
 import { howToApply } from "../proposal/types.js";
 import { loupe } from "../json.fixture.js";
 import { readProjectContext } from "../toolbar/project-server.js";
+import { standIn } from "../../test/stand-in.mjs";
 
 // The guard reads Next's request, which there is none of here.
 vi.mock("../toolbar/server-guard.js", () => ({ refusal: async () => null }));
@@ -122,8 +123,8 @@ describe("npm, behind the same interface", () => {
     // `remove` spawns the install itself: a stand-in `npm` on the PATH says how it was run, and fails.
     const bin = mkdtempSync(join(tmpdir(), "loupe-npm-"));
     temps.push(bin);
-    writeFileSync(join(bin, "npm"), `#!/bin/sh\necho "$PWD: $*" > "${join(bin, "ran")}"\nexit 3\n`);
-    chmodSync(join(bin, "npm"), 0o755);
+    const said = JSON.stringify(join(bin, "ran"));
+    standIn(bin, "npm", `require("node:fs").writeFileSync(${said}, process.cwd() + ": " + process.argv.slice(2).join(" ") + "\\n");\nprocess.exit(3);\n`);
     vi.stubEnv("PATH", `${bin}${delimiter}${process.env.PATH}`);
 
     const run = await cli(root, ["remove"]);

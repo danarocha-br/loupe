@@ -9,6 +9,7 @@ import { commit, editLedger, git, installable, installedRepo, LEDGER, linkAppOut
 import { failedJson, loupe, resultJson } from "../json.fixture.js";
 import { resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
+import { unsealable } from "../../test/any-system.mjs";
 
 const validate = resultSchema();
 
@@ -147,9 +148,7 @@ describe("loupe remove --json", () => {
     expect(result).toMatchObject({ command: "remove", loupeVersion: version, outcome: "refused", reason: "bad-flag", details: null });
   });
 
-  it("fails with one Result, and the message once, when a folder it deletes from can't be written", async () => {
-    // The superuser writes anywhere.
-    if (process.getuid?.() === 0) return;
+  it.skipIf(unsealable)("fails with one Result, and the message once, when a folder it deletes from can't be written", async () => {
     const [root, twin] = await installed();
     try {
       for (const repo of [root, twin]) chmodSync(join(repo, "packages/loupe"), 0o555);

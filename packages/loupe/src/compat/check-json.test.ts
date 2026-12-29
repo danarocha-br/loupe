@@ -9,6 +9,7 @@ import { failedJson, loupe, resultJson } from "../json.fixture.js";
 import { resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
 import { cli, commit, committedRepo, installable, LEDGER, makeRepo, rootAppRepo, severalAppsRepo, snapshot } from "./repo.fixture.js";
+import { unsealable } from "../../test/any-system.mjs";
 
 const validate = resultSchema();
 
@@ -301,7 +302,7 @@ describe("loupe check --json", () => {
     expect(result.next[0]).toMatchObject({ kind: "commit" });
   });
 
-  it.each([
+  it.for([
     ["the ledger's folder is a file", (repo: string) => writeFileSync(join(repo, "packages/loupe"), "not a folder\n")],
     [
       "the ledger's folder can't be written",
@@ -310,9 +311,8 @@ describe("loupe check --json", () => {
         chmodSync(join(repo, "packages/loupe"), 0o555);
       },
     ],
-  ])("fails with one Result, and the message once, when %s", async (name, unwritable) => {
-    // The superuser writes anywhere.
-    if (name.includes("can't be written") && process.getuid?.() === 0) return;
+  ] as const)("fails with one Result, and the message once, when %s", async ([name, unwritable], { skip }) => {
+    skip(name.includes("can't be written") && unsealable);
     const [root, twin] = repos(UNTESTED);
     try {
       for (const repo of [root, twin]) unwritable(repo);

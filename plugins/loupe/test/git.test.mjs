@@ -8,7 +8,6 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -18,12 +17,14 @@ import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { embeddedRepo } from "../scripts/git.mjs";
 import { LEDGER, LOUPE_PACKAGE } from "../scripts/pin.mjs";
+import { removeScratch } from "../../../packages/loupe/test/any-system.mjs";
+import { gitStandIn } from "../../../packages/loupe/test/stand-in.mjs";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 const CLI_GIT = fileURLToPath(new URL("../../../packages/loupe/dist/git.js", import.meta.url));
 
 const made = [];
-after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+after(() => made.forEach(removeScratch));
 
 function scratch() {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-git-")));
@@ -119,14 +120,10 @@ function trap(config) {
   return { root, ran: () => readdirSync(root, { recursive: true }).some((file) => path.basename(file) === "ran") };
 }
 
-/** An environment whose git is `script`, a shell script in which `$REAL` is the real one. */
-function standIn(script) {
-  const real = process.env.PATH.split(path.delimiter)
-    .map((dir) => path.join(dir, "git"))
-    .find((file) => existsSync(file));
+/** An environment whose git does `before` to its `args` first. */
+function gitAfter(before) {
   const bin = scratch();
-  writeFileSync(path.join(bin, "git"), `#!/bin/sh\nREAL="${real}"\n${script}\n`);
-  chmodSync(path.join(bin, "git"), 0o755);
+  gitStandIn(bin, before);
   return { ...ENV, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
 }
 
@@ -154,7 +151,7 @@ const COMMANDS = [
 
 describe("a bare repository the checkout holds", () => {
   // git before 2.38 takes the flag, and nothing comes of it.
-  const older = standIn('if [ "$2" = safe.bareRepository=explicit ]; then shift 2; fi\nexec "$REAL" "$@"');
+  const older = gitAfter('if (args[1] === "safe.bareRepository=explicit") args = args.slice(2);');
 
   for (const [name, config] of Object.entries(CONFIGS)) {
     it(`never runs what its config names: ${name}`, async () => {
@@ -190,7 +187,7 @@ describe("a bare repository the checkout holds", () => {
 
     const plain = committed(scratch(), WORKSPACE);
     const calls = path.join(scratch(), "calls");
-    const env = standIn(`echo "$*" >> "${calls}"\nexec "$REAL" "$@"`);
+    const env = gitAfter(`require("node:fs").appendFileSync(${JSON.stringify(calls)}, args.join(" ") + "\\n");`);
     run(plain, env, "lockfile.mjs", "report", "--base", "HEAD");
     run(plain, env, "upgrade.mjs", "bump");
     const lines = readFileSync(calls, "utf8").trim().split("\n");

@@ -5,6 +5,7 @@ import { run } from "../cli.js";
 import { checkCompatibility } from "./check.js";
 import { STATEMENT } from "./statement.js";
 import { cvaRepo, type Files, makeRepo, noWorkspaceRepo, rootDesignSystem, shadcnTemplateRepo, snapshot, supportedRepo, jsonSavedWithBom, installable, sourcesSavedWithBom } from "./repo.fixture.js";
+import { unsealable } from "../../test/any-system.mjs";
 
 const LEDGER = "packages/loupe/loupe.ledger.json";
 
@@ -384,7 +385,7 @@ describe("loupe check refusing", () => {
   });
 
   // The list only feeds a sentence, so a package the check can't walk is left out of it (root reads any folder).
-  it.skipIf(process.getuid?.() === 0)("still refuses, leaving out a dependency with a folder it can't read", async () => {
+  it.skipIf(unsealable)("still refuses, leaving out a dependency with a folder it can't read", async () => {
     const card = "export function Card() {\n  return null;\n}\n";
     const root = makeRepo({
       "packages/emails/package.json": { name: "@repo/emails" },

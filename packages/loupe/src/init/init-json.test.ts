@@ -25,6 +25,7 @@ import { failedJson, loupe, resultJson } from "../json.fixture.js";
 import { PNPM_INSTALL, resultSchema } from "../result.fixture.js";
 import { version } from "../version.js";
 import { EXIT_MANUAL } from "./command.js";
+import { unsealable } from "../../test/any-system.mjs";
 
 const validate = resultSchema();
 
@@ -320,9 +321,7 @@ describe("loupe init --json", () => {
     });
   });
 
-  it("fails with one Result, and the message once, when a folder it writes can't be written", async () => {
-    // The superuser writes anywhere.
-    if (process.getuid?.() === 0) return;
+  it.skipIf(unsealable)("fails with one Result, and the message once, when a folder it writes can't be written", async () => {
     const [root, twin] = repos();
     try {
       for (const repo of [root, twin]) {

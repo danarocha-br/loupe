@@ -1,9 +1,9 @@
 name: windows
 
-# A narrow check that what Loupe does on Windows keeps working, from a checkout with CRLF line endings, as Git for
-# Windows makes one by default: ci's Ubuntu runners can't see that. It is not the whole suite, and the README still
-# says Windows is not supported: no install has been tried there from start to finish, and many tests assume Unix
-# (PER-577). Add a test file here once it passes on Windows.
+# Loupe's CLI tests and the plugin's, on Windows, from a checkout with CRLF line endings, as Git for Windows makes one
+# by default: ci's Ubuntu runners can see neither. A test is skipped there where what it checks can't exist, or, for a
+# few that plant shell scripts, where its traps can't run; each says which beside it. The CLI's tests take about eleven
+# minutes in one job there, so they run in two.
 on:
   push:
     branches: [main]
@@ -17,9 +17,13 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  cli:
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       # Before the checkout, so every text file is checked out with CRLF.
       - run: git config --global core.autocrlf true
@@ -32,11 +36,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build loupe
         run: pnpm --filter @danarocha/loupe build
+      - name: Test
+        run: pnpm --filter @danarocha/loupe exec vitest run --shard=${{ matrix.shard }}/2
+
+  plugin:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The plugin's tests run against the CLI as built.
+      - name: Build loupe
+        run: pnpm --filter @danarocha/loupe build
       # The fixture's generated files and their sources are CRLF here, and none of them was changed.
       - name: Generated files are up to date
         run: node packages/loupe/dist/bin.js generate --check --out fixture/app/loupe
       - name: Test
-        run: pnpm --filter @danarocha/loupe exec vitest run src/dirty-tree.test.ts src/git.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/init/touch-points.test.ts src/program.test.ts
-      # The Installer plugin's own copy of how a program is started, against the CLI's just built.
-      - name: Test the plugin's copy
-        run: node --test plugins/loupe/test/program.test.mjs
+        run: pnpm --filter @danarocha/loupe-installer test

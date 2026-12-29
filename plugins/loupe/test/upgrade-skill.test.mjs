@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { readLf } from "../../../packages/loupe/test/any-system.mjs";
 
 // What the upgrade skill promises to do: it runs the CLI only through the runner, installs again after `init` in a
 // workspace, and makes no commit but the version bump. The words it branches on are `result-words.test.mjs`'s.
@@ -24,7 +25,7 @@ function cliSource() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const file = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(file);
-      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) out.push(readFileSync(file, "utf8"));
+      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) out.push(readLf(file));
     }
   };
   walk(path.join(repo, "packages/loupe/src"));
