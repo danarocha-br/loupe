@@ -1,0 +1,26 @@
+name: pin
+
+# On a pull request that moves the plugin's pin: npm has the Loupe release it pins. Designers get the plugin from main,
+# so a pin merged before its release breaks every install. It is red from the start of a release pull request until the
+# publish, by design: then re-run it, and merge once it is green (plugins/loupe/README.md, Releasing).
+on:
+  pull_request:
+    paths:
+      - plugins/loupe/scripts/pin.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  pin-on-npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/loupe/release.ts pin

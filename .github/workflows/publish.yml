@@ -1,0 +1,108 @@
+name: publish
+
+# Publishes @danarocha/loupe to npm from one commit, by hand and after an approval. The steps of a release, and the
+# one-time setup on npmjs.com and GitHub, are in plugins/loupe/README.md, Releasing.
+#
+# npm trusts this file by its name and by the environment below (trusted publishing), so there is no npm token.
+# Renaming either stops the publish until the trusted publisher on npmjs.com is created again.
+#
+# It runs on the release pull request's branch, not on main: npm's provenance names the commit the run is on as the
+# package's source.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The full SHA of the commit to publish, which is the last one on the branch picked above
+        required: true
+        type: string
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    # With pipefail, which the default shell leaves out.
+    shell: bash
+
+jobs:
+  # Checks the commit, builds it once and checks the package. The build runs every dependency's code, so this job can't
+  # publish. It restores no cache, since another run could have written it.
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # ci's runs on the commit, and the environment's rules.
+      actions: read
+      # The checkout.
+      contents: read
+    outputs:
+      sha512: ${{ steps.pack.outputs.sha512 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: The commit can be published
+        env:
+          COMMIT: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/loupe/release.ts commit
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Build loupe
+        run: pnpm --filter @danarocha/loupe build
+      - name: The build changed no committed file
+        run: git diff --exit-code
+      # --ignore-scripts, since `prepack` would build again.
+      - name: Pack
+        id: pack
+        working-directory: packages/loupe
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP"/danarocha-loupe-*.tgz "$RUNNER_TEMP/loupe.tgz"
+          echo "sha512=$(sha512sum "$RUNNER_TEMP/loupe.tgz" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: The package is what the commit describes
+        run: |
+          tar -tzf "$RUNNER_TEMP/loupe.tgz"
+          node --experimental-strip-types --disable-warning=ExperimentalWarning packages/loupe/release.ts package "$RUNNER_TEMP/loupe.tgz" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/loupe.tgz
+          if-no-files-found: error
+          # A re-run of the job uploads it again, into the same workflow run.
+          overwrite: true
+
+  # Publishes that tarball, once a reviewer of the environment approves. It checks out nothing and installs nothing, so
+  # the only code that runs beside its OIDC token is these actions' and npm's.
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      # npm takes the job's OIDC token instead of a password, and signs the provenance with it. Nothing else is needed:
+      # the tarball comes from this run, and the job reads nothing from the repository.
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Trusted publishing needs npm 11.5.1, and .nvmrc's Node 22 has npm 10. This Node has npm 11.11.0.
+          node-version: 24.14.1
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - name: The tarball is the one that was checked
+        env:
+          SHA512: ${{ needs.pack.outputs.sha512 }}
+        run: echo "$SHA512  loupe.tgz" | sha512sum --check --strict
+      # --provenance is npm's default here. Named, it fails the publish when npm can't sign it.
+      - name: Publish
+        run: npm publish ./loupe.tgz --provenance --access public

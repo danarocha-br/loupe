@@ -248,11 +248,69 @@ file would undo later changes too, such as the version bump, the skill puts back
 
 ## Releasing
 
-Each plugin release installs exactly one Loupe release. Bump `LOUPE_VERSION` in
-`scripts/pin.mjs` with `packages/loupe/package.json`, and `.claude-plugin/plugin.json`
-with them, in one pull request. Designers get the plugin from `main`, so publish that
-Loupe to npm from the pull request's reviewed commit first, and merge once
-`npm view @danarocha/loupe@<version> version` answers: merged before that, the plugin
-asks npm for a version it doesn't have. A plugin release with no new Loupe leaves
-`LOUPE_VERSION` alone, and designers on that Loupe get `up-to-date` from the
+Each plugin release installs exactly one Loupe release. Designers get the plugin from `main`, so npm has to have that
+Loupe before `main` pins it: merged first, the plugin asks npm for a version it doesn't have, and every install fails.
+A plugin release with no new Loupe leaves `LOUPE_VERSION` alone, and designers on that Loupe get `up-to-date` from the
 upgrade skill.
+
+For a new Loupe:
+
+1. **Open the release pull request.** It bumps `LOUPE_VERSION` in `scripts/pin.mjs` with
+   `packages/loupe/package.json`, and `.claude-plugin/plugin.json` with them. Bring its branch up to date with `main`:
+   CI tests the two merged, and what is published is the branch alone.
+2. **Wait for `verify` and `visual` to pass, and review it.** `pin-on-npm` is red until step 5, by design: npm doesn't
+   have the version yet. The change should touch neither `.github/workflows/publish.yml` nor `packages/loupe/release.ts`,
+   since the publish runs the branch's own copies.
+3. **Run the `publish` workflow** (Actions > publish > Run workflow). Pick the pull request's branch, not `main`, and
+   give the full SHA of its last commit. It runs on that branch because npm's provenance names the commit the run is on
+   as the package's source. It refuses a commit it isn't running on, one CI hasn't passed on, a version npm has, a
+   prerelease, and a package that isn't what its `package.json` describes.
+4. **Approve it.** The run stops before the publish. Its summary shows the version, the commit, the file count, the
+   dependencies and the hashes of the one tarball it built, and approving publishes that tarball.
+5. **Check npm.** `npm view @danarocha/loupe@<version> version dist.integrity` answers, up to about 10 minutes later,
+   with the integrity the summary showed. Then re-run `pin-on-npm`, which goes green.
+6. **Try the upgrade from npm, then merge,** with nothing more changed in `packages/loupe`.
+7. **Tag the published commit:** `git tag v<version> <commit>`, then `git push origin v<version>`. A squash merge leaves
+   that commit off `main`, and it is the one the provenance names. The tag is pushed by hand, so the workflow never needs
+   write access to the repository. A GitHub release is optional: the pull request already holds the notes.
+
+`npm audit signatures`, in a project that has Loupe installed, checks the provenance.
+
+### Setting it up, once
+
+Only the maintainer can do this. npm drops a trusted publisher that hasn't published within 2 days of being created, so
+do the second step on the day of the first release, once its pull request is green.
+
+1. **The environment, on GitHub** (Settings > Environments > New environment):
+   - Name: `npm`.
+   - Required reviewers: the maintainer.
+   - Prevent self-review: off, or the maintainer can't approve a run they started.
+   - Allow administrators to bypass configured protection rules: off.
+2. **The trusted publisher, on npmjs.com** (the package > Settings > Trusted publishing > GitHub Actions). Every field is
+   case-sensitive, and npm doesn't check them until the first publish:
+
+   | Field | Value |
+   | -- | -- |
+   | Organization or user | `danarocha-br` |
+   | Repository | `loupe` |
+   | Workflow filename | `publish.yml` |
+   | Environment name | `npm` |
+   | Allowed actions | `npm publish` ticked, `npm dist-tag` not |
+
+   Without `npm publish` ticked, npm lets the workflow stage a version and not publish it. Without the environment name,
+   npm would take a publish that skipped the approval.
+3. **After the first release from CI, turn tokens off** (the package > Settings > Publishing access): choose
+   "Require two-factor authentication and disallow tokens", then revoke any npm token that can still publish. The
+   trusted publisher keeps working, and so does publishing by hand, which asks for the second factor.
+
+### Publishing by hand
+
+The fallback, until one release has gone through CI. It leaves no provenance. In place of steps 3 and 4, from a clean
+checkout of the pull request's last commit, after `pnpm install --frozen-lockfile`:
+
+```bash
+cd packages/loupe && npm publish
+```
+
+`prepack` builds first. A publish that fails with `E404 Not Found - PUT` means the npm login has expired: `npm login`,
+then again.
