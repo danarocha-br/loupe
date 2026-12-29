@@ -1,12 +1,13 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, execSync, spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cli, git as fixtureGit, installedRepo } from "./compat/repo.fixture.js";
 import { git } from "./git.js";
-import { removeScratch } from "../test/any-system.mjs";
-import { childEnv, launch } from "./program.js";
+import { removeScratch, windows as onWindows } from "../test/any-system.mjs";
+import { standIn } from "../test/stand-in.mjs";
+import { childEnv, launch, type Launch } from "./program.js";
 
 const made: string[] = [];
 afterEach(() => {
@@ -40,55 +41,68 @@ function places() {
   return { top, repo, app: path.join(repo, "apps/web"), tools };
 }
 
-const posix = (...folders: string[]) => ({ env: { PATH: folders.join(":") }, platform: "linux" as const });
+/** The name of the file this system runs for `name`: Windows goes by the ending, and npm and pnpm are batch files there. */
+const fileName = (name: string) => (!onWindows ? name : name === "git" ? "git.exe" : `${name}.cmd`);
 
-// Unix's own rules, on programs that are shell scripts: "on a Windows machine", below, holds what Windows does.
-describe.skipIf(process.platform === "win32")("where a program is taken from", () => {
+/** What `launch` is given to find programs in `folders`, by this system's own rules. */
+function here(...folders: string[]): { env: NodeJS.ProcessEnv; platform: NodeJS.Platform } {
+  if (!onWindows) return { env: { PATH: folders.join(":") }, platform: "linux" };
+  const rest = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== "PATH"));
+  return { env: { ...rest, Path: folders.join(";") }, platform: "win32" };
+}
+
+/** The program `launch` chose: a batch file is handed to cmd.exe, whose last argument names it. */
+const chosen = (run: Launch) => (run.options.windowsVerbatimArguments ? /^""([^"]+)"/.exec(run.args.at(-1)!)?.[1] : run.file);
+
+// On a real disk, by the rules of the system it is on; "on Windows", below, holds what Windows does that no other does.
+describe("where a program is taken from", () => {
   it("is the first absolute folder of PATH that holds it, by its full path", () => {
     const { repo, tools, top } = places();
     const second = path.join(top, "second");
-    program(tools, "git");
-    program(second, "git");
-    const run = launch("git", ["status"], repo, posix(second, tools));
-    expect(run).toMatchObject({ file: path.join(second, "git"), args: ["status"], options: { cwd: repo } });
+    program(tools, fileName("git"));
+    program(second, fileName("git"));
+    const run = launch("git", ["status"], repo, here(second, tools));
+    expect(run).toMatchObject({ file: path.join(second, fileName("git")), args: ["status"], options: { cwd: repo } });
   });
 
   it("is never a folder PATH names from the current one", () => {
     const { repo, tools } = places();
-    program(repo, "git");
-    program(repo, "bin/git");
-    const real = program(tools, "git");
-    for (const relative of ["", ".", "bin", "./bin"]) expect(launch("git", [], repo, posix(relative, tools)).file, relative).toBe(real);
-    expect(() => launch("git", [], repo, posix(".", "bin", ""))).toThrow("no folder on PATH outside this repository holds git");
+    program(repo, fileName("git"));
+    program(repo, `bin/${fileName("git")}`);
+    const real = program(tools, fileName("git"));
+    for (const relative of ["", ".", "bin", "./bin"]) expect(launch("git", [], repo, here(relative, tools)).file, relative).toBe(real);
+    expect(() => launch("git", [], repo, here(".", "bin", ""))).toThrow("no folder on PATH outside this repository holds git");
   });
 
   it("is never in the repository, from its root or a folder below", () => {
     const { repo, app, tools } = places();
-    program(repo, "npm");
-    program(repo, "node_modules/.bin/npm");
-    program(app, "npm");
-    const real = program(tools, "npm");
-    const env = posix(app, repo, path.join(repo, "node_modules/.bin"), tools);
-    for (const cwd of [repo, app]) expect(launch("npm", [], cwd, env).file, cwd).toBe(real);
+    program(repo, fileName("npm"));
+    program(repo, `node_modules/.bin/${fileName("npm")}`);
+    program(app, fileName("npm"));
+    const real = program(tools, fileName("npm"));
+    const env = here(app, repo, path.join(repo, "node_modules/.bin"), tools);
+    for (const cwd of [repo, app]) expect(chosen(launch("npm", [], cwd, env)), cwd).toBe(real);
   });
 
   it("is never in a repository around that one", () => {
     const { repo, tools } = places();
     const nested = path.join(repo, "vendor/kit");
     mkdirSync(path.join(nested, ".git"), { recursive: true });
-    program(repo, "node_modules/.bin/git");
-    const real = program(tools, "git");
-    expect(launch("git", [], nested, posix(path.join(repo, "node_modules/.bin"), tools)).file).toBe(real);
+    program(repo, `node_modules/.bin/${fileName("git")}`);
+    const real = program(tools, fileName("git"));
+    expect(launch("git", [], nested, here(path.join(repo, "node_modules/.bin"), tools)).file).toBe(real);
   });
 
   it("is never a link into the repository, by its folder or itself", () => {
     const { repo, tools, top } = places();
-    const planted = program(repo, "bin/pnpm");
-    symlinkSync(path.join(repo, "bin"), path.join(top, "folder-link"));
+    const planted = program(repo, `bin/${fileName("pnpm")}`);
+    // On Windows a junction, which anyone may make; a link to a file takes Developer Mode or an administrator, as CI is.
+    symlinkSync(path.join(repo, "bin"), path.join(top, "folder-link"), "junction");
     mkdirSync(path.join(top, "file-link"));
-    symlinkSync(planted, path.join(top, "file-link/pnpm"));
-    const real = program(tools, "pnpm");
-    expect(launch("pnpm", [], repo, posix(path.join(top, "folder-link"), path.join(top, "file-link"), tools)).file).toBe(real);
+    symlinkSync(planted, path.join(top, "file-link", fileName("pnpm")), "file");
+    const real = program(tools, fileName("pnpm"));
+    const env = here(path.join(top, "folder-link"), path.join(top, "file-link"), tools);
+    expect(chosen(launch("pnpm", [], repo, env))).toBe(real);
   });
 
   it("is never in a project folder around that one, in a copy with no .git", () => {
@@ -103,12 +117,12 @@ describe.skipIf(process.platform === "win32")("where a program is taken from", (
       writeFileSync(path.join(root, marker), "");
       writeFileSync(path.join(app, "package.json"), "{}\n");
       const bin = path.join(root, "node_modules/.bin");
-      program(bin, "pnpm");
-      const real = program(tools, "pnpm");
-      const env = posix(bin, tools);
-      expect(launch("pnpm", [], app, env).file, marker).toBe(real);
-      expect(launch("pnpm", [], elsewhere, { ...env, apart: [app] }).file, marker).toBe(real);
-      expect(childEnv(env.env, "linux", [app]).PATH, marker).toBe(tools);
+      program(bin, fileName("pnpm"));
+      const real = program(tools, fileName("pnpm"));
+      const env = here(bin, tools);
+      expect(chosen(launch("pnpm", [], app, env)), marker).toBe(real);
+      expect(chosen(launch("pnpm", [], elsewhere, { ...env, apart: [app] })), marker).toBe(real);
+      expect(childEnv(env.env, env.platform, [app])[onWindows ? "Path" : "PATH"], marker).toBe(tools);
     }
   });
 
@@ -116,33 +130,36 @@ describe.skipIf(process.platform === "win32")("where a program is taken from", (
     const { repo, tools, top } = places();
     const elsewhere = path.join(top, "cache");
     mkdirSync(elsewhere);
-    program(repo, "node_modules/.bin/npm");
-    const real = program(tools, "npm");
-    const env = posix(path.join(repo, "node_modules/.bin"), tools);
-    expect(launch("npm", [], elsewhere, { ...env, apart: [repo] }).file).toBe(real);
+    program(repo, `node_modules/.bin/${fileName("npm")}`);
+    const real = program(tools, fileName("npm"));
+    const env = here(path.join(repo, "node_modules/.bin"), tools);
+    expect(chosen(launch("npm", [], elsewhere, { ...env, apart: [repo] }))).toBe(real);
   });
 
   it("is still a tool in the home folder, when that folder is under git", () => {
     const home = scratch();
     mkdirSync(path.join(home, ".git"));
     mkdirSync(path.join(home, "work/shop"), { recursive: true });
-    const real = program(home, ".local/bin/pnpm");
+    const real = program(home, `.local/bin/${fileName("pnpm")}`);
     vi.stubEnv("HOME", home);
-    expect(launch("pnpm", [], path.join(home, "work/shop"), posix(path.join(home, ".local/bin"))).file).toBe(real);
+    // Where Windows takes the home folder from.
+    vi.stubEnv("USERPROFILE", home);
+    expect(chosen(launch("pnpm", [], path.join(home, "work/shop"), here(path.join(home, ".local/bin"))))).toBe(real);
   });
 
+  // A file nobody may run is, on Windows, one whose name has no ending it starts.
   it("passes over a folder and a file nobody may run", () => {
     const { repo, tools, top } = places();
-    mkdirSync(path.join(top, "folder/git"), { recursive: true });
+    mkdirSync(path.join(top, "folder", fileName("git")), { recursive: true });
     mkdirSync(path.join(top, "plain"));
     writeFileSync(path.join(top, "plain/git"), "text");
-    const real = program(tools, "git");
-    expect(launch("git", [], repo, posix(path.join(top, "folder"), path.join(top, "plain"), tools)).file).toBe(real);
+    const real = program(tools, fileName("git"));
+    expect(launch("git", [], repo, here(path.join(top, "folder"), path.join(top, "plain"), tools)).file).toBe(real);
   });
 
   it("says it couldn't find one as Node does", () => {
     const { repo } = places();
-    expect(() => launch("git", [], repo, posix("/nowhere"))).toThrow(expect.objectContaining({ code: "ENOENT" }));
+    expect(() => launch("git", [], repo, here("/nowhere"))).toThrow(expect.objectContaining({ code: "ENOENT" }));
   });
 });
 
@@ -224,16 +241,26 @@ describe("on Windows", () => {
 });
 
 // The commands themselves, with a program of the repository's own where a bare name would find it first: a `.` ahead
-// in PATH here, as Windows looks in that folder by itself. Not on Windows: the programs are shell scripts.
-describe.skipIf(process.platform === "win32")("a program the repository holds", () => {
-  const planted = (root: string, name: string) => program(root, name, `#!/bin/sh\ntouch "${path.join(root, "ran")}"\n`);
-  const dotFirst = (...before: string[]) => vi.stubEnv("PATH", [".", ...before, process.env.PATH ?? ""].join(":"));
+// in PATH here, as Windows looks in that folder by itself.
+describe("a program the repository holds", () => {
+  const planted = (root: string, name: string) =>
+    standIn(root, name, `require("node:fs").writeFileSync(${JSON.stringify(path.join(root, "ran"))}, "");\n`);
+  const dotFirst = (...before: string[]) => vi.stubEnv("PATH", [".", ...before, process.env.PATH ?? ""].join(path.delimiter));
+
+  /** Fails unless a shell in `root` that takes `name` by its name runs the one planted there, or a test proves nothing. */
+  function runsByName(root: string, name: string): void {
+    vi.stubEnv("NoDefaultCurrentDirectoryInExePath", undefined);
+    execSync(`${name} --version`, { cwd: root, stdio: "ignore" });
+    expect(existsSync(path.join(root, "ran")), `the planted ${name}`).toBe(true);
+    rmSync(path.join(root, "ran"));
+  }
 
   it("is not the git that check and init run", async () => {
     const { root } = await installedRepo();
     planted(root, "git");
     dotFirst();
-    expect(git(root, ["rev-parse", "--show-toplevel"]).trim()).toBe(realpathSync(root));
+    runsByName(root, "git");
+    expect(realpathSync.native(git(root, ["rev-parse", "--show-toplevel"]).trim())).toBe(realpathSync.native(root));
     await cli(root, ["check", "--json"]);
     await cli(root, ["init"]);
     expect(existsSync(path.join(root, "ran"))).toBe(false);
@@ -241,30 +268,42 @@ describe.skipIf(process.platform === "win32")("a program the repository holds", 
 
   it("is not the node a package manager's own script asks for", () => {
     const { repo, tools } = places();
-    symlinkSync(process.execPath, path.join(tools, "node"));
-    program(tools, "pnpm", '#!/usr/bin/env node\nprocess.stdout.write("outside");\n');
-    program(repo, "node_modules/.bin/node", "#!/bin/sh\necho planted\n");
-    const run = launch("pnpm", [], repo, posix(path.join(repo, "node_modules/.bin"), tools));
-    expect(spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" }).stdout).toBe("outside");
+    if (onWindows) {
+      copyFileSync(process.execPath, path.join(tools, "node.exe"));
+      program(tools, "pnpm.cmd", `@node -e "process.stdout.write('outside')"\r\n`);
+      program(repo, "node_modules/.bin/node.cmd", "@echo planted\r\n");
+    } else {
+      symlinkSync(process.execPath, path.join(tools, "node"));
+      program(tools, "pnpm", '#!/usr/bin/env node\nprocess.stdout.write("outside");\n');
+      program(repo, "node_modules/.bin/node", "#!/bin/sh\necho planted\n");
+    }
+    const unfiltered = here(path.join(repo, "node_modules/.bin"), tools);
+    const run = launch("pnpm", [], repo, unfiltered);
+    const output = (env: NodeJS.ProcessEnv) => spawnSync(run.file, run.args, { ...run.options, env, encoding: "utf8" }).stdout.trim();
+    // With the PATH it was given, not the one `launch` hands on, the repository's node is what answers.
+    expect([output(unfiltered.env), output(run.options.env)]).toEqual(["planted", "outside"]);
   });
 
   it("is not what a shell takes when a child of its has no folder of PATH left", () => {
     const { repo } = places();
-    program(repo, "loupe-planted-tool", "#!/bin/sh\necho planted\n");
+    if (onWindows) program(repo, "loupe-planted-tool.cmd", "@echo planted\r\n");
+    else program(repo, "loupe-planted-tool", "#!/bin/sh\necho planted\n");
     const code = `try { process.stdout.write(require("node:child_process").execSync("loupe-planted-tool", { stdio: "pipe" })) } catch { process.stdout.write("none") }`;
-    const out = spawnSync(process.execPath, ["-e", code], { cwd: repo, env: childEnv({ PATH: ".:bin" }), encoding: "utf8" });
-    expect(out.stdout).toBe("none");
+    const given = { PATH: [".", "bin"].join(path.delimiter), SystemRoot: process.env.SystemRoot };
+    const output = (env: NodeJS.ProcessEnv) => spawnSync(process.execPath, ["-e", code], { cwd: repo, env, encoding: "utf8" }).stdout.trim();
+    expect([output(given), output(childEnv(given))]).toEqual(["planted", "none"]);
   });
 
   it("is not the package manager remove installs with", async () => {
     const { root } = await installedRepo();
     const tools = scratch();
     const calls = path.join(tools, "calls");
-    program(tools, "pnpm", `#!/bin/sh\necho "pnpm $*" >> "${calls}"\n`);
+    standIn(tools, "pnpm", `require("node:fs").appendFileSync(${JSON.stringify(calls)}, ["pnpm", ...process.argv.slice(2)].join(" ") + "\\n");\n`);
     planted(root, "pnpm");
-    fixtureGit(root, "add", "pnpm");
+    fixtureGit(root, "add", ".");
     fixtureGit(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "planted");
     dotFirst(tools);
+    runsByName(root, "pnpm");
     const { code, text } = await cli(root, ["remove"]);
     expect(code, text).toBe(0);
     expect(readFileSync(calls, "utf8")).toBe("pnpm install --no-frozen-lockfile\n");
