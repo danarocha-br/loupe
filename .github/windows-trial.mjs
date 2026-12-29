@@ -183,14 +183,22 @@ run("teammate: git status", "git status --porcelain --untracked-files=all && git
 run("teammate: remove", `${exec} remove --allow-dirty`, mate);
 run("teammate: git status after remove", "git status --porcelain --untracked-files=all && git diff HEAD~1 --stat", mate);
 
-// The same checkout, with the branch's CLI.
-const mate2 = path.join(base, "teammate-branch");
+// The branch's CLI from the start: it installs, then a teammate's CRLF clone checks and removes.
 const branch = `node "${path.join(loupeRepo, "packages", "loupe", "dist", "bin.js")}"`;
-run("branch CLI: clone", `git clone -q "${clone}" "${mate2}"`, base);
-run("branch CLI: install", frozen, mate2);
-run("branch CLI: generate --check", `${branch} generate --check`, mate2);
-run("branch CLI: doctor", `${branch} doctor`, mate2);
-run("branch CLI: init again", `${branch} init`, mate2);
+const own = path.join(base, "branch");
+const mate2 = path.join(base, "branch-teammate");
+run("branch CLI: clone the app", `git clone -q "${app}" "${own}"`, base);
+run("branch CLI: install the app", frozen, own);
+run("branch CLI: init", `${branch} init --app . ${keys ? `--accept-untested ${keys}` : ""} --json`, own);
+run("branch CLI: install after init", pm === "npm" ? "npm install" : "pnpm install --no-frozen-lockfile", own);
+run("branch CLI: commit", "git add -A && git commit -q -m loupe", own);
+run("branch CLI: teammate's clone", `git clone -q "${own}" "${mate2}"`, base);
+lineEndings("branch CLI: teammate's clone", mate2);
+run("branch CLI: teammate install", frozen, mate2);
+run("branch CLI: teammate generate --check", `${branch} generate --check`, mate2);
+run("branch CLI: teammate doctor", `${branch} doctor`, mate2);
+run("branch CLI: teammate init again", `${branch} init`, mate2);
+run("branch CLI: teammate git status", "git status --porcelain --untracked-files=all && git diff --stat", mate2);
 run("branch CLI: an uncommitted edit stops remove", `echo // unsaved>> next.config.ts && ${branch} remove`, mate2);
 run("branch CLI: restore the edit", "git checkout -- next.config.ts", mate2);
 run("branch CLI: remove", `${branch} remove`, mate2);

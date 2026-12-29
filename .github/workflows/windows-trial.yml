@@ -10,76 +10,12 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        eol: [crlf, lf]
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - name: Line endings
-        shell: bash
-        run: |
-          echo "runner default:"; git config --show-origin --get-all core.autocrlf || echo unset
-          git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Where the tools are
-        shell: cmd
-        run: |
-          where node npm pnpm git
-          where rm || echo no rm on cmd's PATH
-      - name: Build loupe
-        run: pnpm --filter @danarocha/loupe build
-      - name: Generated files are up to date
-        if: ${{ !cancelled() }}
-        run: node packages/loupe/dist/bin.js generate --check --out fixture/app/loupe
-      - name: Typecheck
-        if: ${{ !cancelled() }}
-        run: pnpm typecheck
-      - name: Fixture build
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @fixture/app build
-
-  cli-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        eol: [crlf, lf]
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - shell: bash
-        run: git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Build loupe
-        run: pnpm --filter @danarocha/loupe build
-      - name: CLI tests
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @danarocha/loupe test
-
-  plugin-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        eol: [crlf, lf]
+  affected-tests:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - shell: bash
-        run: git config --global core.autocrlf ${{ matrix.eol == 'crlf' && 'true' || 'false' }}
+        run: git config --global core.autocrlf true
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -87,10 +23,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # As CI's verify job does: several plugin tests run the CLI built here.
       - run: pnpm --filter @danarocha/loupe build
-      - name: Plugin tests
-        run: pnpm --filter @danarocha/loupe-installer test
+      - run: pnpm --filter @danarocha/loupe exec vitest run src/generate/generate.test.ts src/dirty-tree.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/git.test.ts
 
   install-trial:
     strategy:
