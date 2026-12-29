@@ -89,6 +89,27 @@ describe.skipIf(process.platform === "win32")("where a program is taken from", (
     expect(launch("pnpm", [], repo, posix(path.join(top, "folder-link"), path.join(top, "file-link"), tools)).file).toBe(real);
   });
 
+  it("is never in a project folder around that one, in a copy with no .git", () => {
+    for (const marker of ["package.json", "pnpm-workspace.yaml"]) {
+      const top = scratch();
+      const root = path.join(top, "workspace");
+      const app = path.join(root, "apps/web");
+      const tools = path.join(top, "tools");
+      const elsewhere = path.join(top, "cache");
+      mkdirSync(app, { recursive: true });
+      mkdirSync(elsewhere);
+      writeFileSync(path.join(root, marker), "");
+      writeFileSync(path.join(app, "package.json"), "{}\n");
+      const bin = path.join(root, "node_modules/.bin");
+      program(bin, "pnpm");
+      const real = program(tools, "pnpm");
+      const env = posix(bin, tools);
+      expect(launch("pnpm", [], app, env).file, marker).toBe(real);
+      expect(launch("pnpm", [], elsewhere, { ...env, apart: [app] }).file, marker).toBe(real);
+      expect(childEnv(env.env, "linux", [app]).PATH, marker).toBe(tools);
+    }
+  });
+
   it("keeps out the repository of a folder named apart from where the program runs", () => {
     const { repo, tools, top } = places();
     const elsewhere = path.join(top, "cache");
@@ -141,8 +162,15 @@ describe("what the program it starts gets", () => {
     expect(childEnv(env).PATH).toBe(env.PATH);
   });
 
-  it("has no PATH rather than an empty one, which names the current folder", () => {
-    expect(childEnv({ PATH: ".:bin", KEPT: "yes" }, "linux")).toEqual({ KEPT: "yes" });
+  // With no PATH, or an empty one, a shell goes by a list of its own, and macOS's ends in the current folder.
+  it("is the system's folders when PATH has none to keep, or was never set", () => {
+    const system = { PATH: "/usr/bin:/bin", KEPT: "yes" };
+    expect(childEnv({ PATH: ".:bin", KEPT: "yes" }, "linux")).toEqual(system);
+    expect(childEnv({ KEPT: "yes" }, "linux")).toEqual(system);
+    const root = path.resolve("/Windows");
+    const folder = path.join(root, "System32");
+    expect(childEnv({ Path: ".", SystemRoot: root }, "win32")).toMatchObject({ Path: folder });
+    expect(childEnv({ SystemRoot: root }, "win32")).toMatchObject({ Path: folder });
   });
 
   it("on Windows, is told not to look in the folder it runs in, whatever case PATH is written in", () => {
@@ -218,6 +246,14 @@ describe.skipIf(process.platform === "win32")("a program the repository holds", 
     expect(spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" }).stdout).toBe("outside");
   });
 
+  it("is not what a shell takes when a child of its has no folder of PATH left", () => {
+    const { repo } = places();
+    program(repo, "loupe-planted-tool", "#!/bin/sh\necho planted\n");
+    const code = `try { process.stdout.write(require("node:child_process").execSync("loupe-planted-tool", { stdio: "pipe" })) } catch { process.stdout.write("none") }`;
+    const out = spawnSync(process.execPath, ["-e", code], { cwd: repo, env: childEnv({ PATH: ".:bin" }), encoding: "utf8" });
+    expect(out.stdout).toBe("none");
+  });
+
   it("is not the package manager remove installs with", async () => {
     const { root } = await installedRepo();
     const tools = scratch();
@@ -259,6 +295,12 @@ describe.runIf(process.platform === "win32")("on a Windows machine", () => {
       const out = spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" });
       expect([out.status, out.stdout.trim()], `${name}: ${out.stderr}`).toEqual([0, expect.stringMatching(/^\d+\.\d+\.\d+/)]);
     }
+  });
+
+  it("gives a child with no folder of PATH left the system's, not its parent's", () => {
+    const env = childEnv({ SystemRoot: process.env.SystemRoot, Path: "." });
+    const out = spawnSync(process.execPath, ["-p", "process.env.Path"], { env, encoding: "utf8" });
+    expect(out.stdout.trim()).toBe(path.join(process.env.SystemRoot!, "System32"));
   });
 
   it("runs a batch file in a folder with a space in its name, with its arguments and exit code", () => {

@@ -31,15 +31,21 @@ function inside(file, folder) {
 }
 
 /**
- * `cwd` and every repository around it: a nested clone's or a submodule's outer one can hold programs as well. A
- * folder that is the home folder, or holds it, is left out: a home folder under git would otherwise take every tool
- * installed in it.
+ * What marks a folder as part of the repository. Not `.git` alone: a copy without it, such as a ZIP, is still the
+ * repository's own files, and npm and pnpm put each such folder's `node_modules/.bin` on `PATH`.
+ */
+const MARKS = [".git", "package.json", "pnpm-workspace.yaml"];
+
+/**
+ * `cwd` and every marked folder around it: a workspace's root, or the repository around a nested clone or a submodule,
+ * can hold programs as well. A folder that is the home folder, or holds it, is left out: a home folder under git would
+ * otherwise take every tool installed in it.
  */
 function repositoryFolders(cwd) {
   const from = real(cwd);
   const folders = [from];
   for (let dir = from; ; dir = path.dirname(dir)) {
-    if (existsSync(path.join(dir, ".git"))) folders.push(dir);
+    if (MARKS.some((mark) => existsSync(path.join(dir, mark)))) folders.push(dir);
     if (path.dirname(dir) === dir) break;
   }
   const home = real(homedir());
@@ -52,6 +58,9 @@ const out = (file, keptOut) => keptOut.some((folder) => inside(real(file), folde
 /** The names `PATH` goes by in `env`. Windows reads them in any case, and Node takes the first in order. */
 const pathNames = (env, windows) =>
   windows ? Object.keys(env).filter((name) => name.toUpperCase() === "PATH").sort() : "PATH" in env ? ["PATH"] : [];
+
+/** Where Windows is installed, by `env`, in whatever case it writes the name. */
+const systemRoot = (env) => env[Object.keys(env).find((name) => name.toUpperCase() === "SYSTEMROOT") ?? "SystemRoot"];
 
 /** Absolute, and on a Windows disk with its drive or share: `\tools` is read from the current folder's drive. */
 const rooted = (folder) => path.isAbsolute(folder) && (path.sep === "/" || /^(?:[A-Za-z]:|[\\/]{2})/.test(folder));
@@ -75,12 +84,12 @@ function pathFolders(env, windows, keptOut) {
 export function childEnv(env = process.env, platform = process.platform, repositories = []) {
   const windows = platform === "win32";
   const child = { ...env };
-  const folders = pathFolders(env, windows, repositories.flatMap(repositoryFolders)).join(windows ? ";" : ":");
-  for (const name of pathNames(env, windows)) {
-    // An empty `PATH` would be read as the current folder.
-    if (folders === "") delete child[name];
-    else child[name] = folders;
-  }
+  const names = pathNames(env, windows);
+  // Never empty, and never unset: an empty `PATH` names the current folder, a shell given none goes by a list of its
+  // own that can end in it, and on Windows Node hands a child with none its parent's.
+  const system = windows ? path.join(systemRoot(env) ?? "C:\\Windows", "System32") : "/usr/bin:/bin";
+  const folders = pathFolders(env, windows, repositories.flatMap(repositoryFolders)).join(windows ? ";" : ":") || system;
+  for (const name of names.length > 0 ? names : [windows ? "Path" : "PATH"]) child[name] = folders;
   // For the programs it starts in turn: `cmd.exe` looks for a bare `node` in the current folder without it.
   if (windows) child.NoDefaultCurrentDirectoryInExePath = "1";
   return child;
@@ -127,7 +136,7 @@ export function launch(name, args, cwd, { env = process.env, platform = process.
   // Inside quotes `cmd.exe` still reads `%NAME%`, and it starts in the Windows folder in place of a share.
   if (/["%]/.test(file) || !args.every((arg) => PLAIN.test(arg))) throw notRun(`${name} at ${file} can't be run through cmd.exe with these arguments`);
   if (/^[\\/]{2}/.test(cwd)) throw notRun(`${name} can't be run in a network folder: ${cwd}`);
-  const root = child[Object.keys(child).find((key) => key.toUpperCase() === "SYSTEMROOT") ?? "SystemRoot"];
+  const root = systemRoot(child);
   if (root === undefined || !path.isAbsolute(root)) throw notRun(`${name} can't be run: SystemRoot doesn't say where cmd.exe is`);
   return {
     file: path.join(root, "System32", "cmd.exe"),

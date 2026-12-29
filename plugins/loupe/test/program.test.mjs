@@ -52,14 +52,22 @@ describe("how a program is started", () => {
     const elsewhere = path.join(top, "cache");
     mkdirSync(path.join(nested, ".git"), { recursive: true });
     mkdirSync(elsewhere);
+    // A copy with no .git: its package.json and pnpm's workspace file say where it is.
+    const copy = path.join(top, "copy");
+    mkdirSync(path.join(copy, "apps/web"), { recursive: true });
+    writeFileSync(path.join(copy, "pnpm-workspace.yaml"), "");
+    writeFileSync(path.join(copy, "apps/web/package.json"), "{}\n");
+    program(copy, "git");
     /** Where a program runs, and the folders named beside it. */
-    const places = [[repo, []], [nested, []], [elsewhere, [repo]]];
+    const places = [[repo, []], [nested, []], [elsewhere, [repo]], [path.join(copy, "apps/web"), []]];
     const environments = [
       { env: { PATH: `.:bin::${repo}:${tools}`, KEPT: "1" }, platform: "linux" },
       { env: { Path: `.;${repo};"${tools}"`, SystemRoot: path.resolve("/Windows") }, platform: "win32" },
       { env: { PATH: tools }, platform: "win32" },
       { env: { PATH: repo }, platform: "linux" },
       { env: {}, platform: "win32" },
+      { env: {}, platform: "linux" },
+      { env: { PATH: `.:${copy}` }, platform: "linux" },
     ];
     for (const options of environments) {
       for (const [cwd, apart] of places) {
@@ -112,6 +120,25 @@ describe("a program the repository holds", { skip: process.platform === "win32" 
     };
     return { repo, run, ran: () => existsSync(path.join(top, "ran")), calls: () => (existsSync(calls) ? readFileSync(calls, "utf8") : "") };
   }
+
+  it("is not the package manager that fetches for a copy of a workspace with no .git, started in an app", () => {
+    const top = scratch();
+    const root = path.join(top, "copy");
+    const app = path.join(root, "apps/web");
+    const tools = path.join(top, "tools");
+    const calls = path.join(top, "calls");
+    mkdirSync(app, { recursive: true });
+    writeFileSync(path.join(root, "package.json"), '{ "workspaces": ["apps/*"] }\n');
+    writeFileSync(path.join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    writeFileSync(path.join(app, "package.json"), "{}\n");
+    const bin = path.join(root, "node_modules/.bin");
+    program(bin, "pnpm", `#!/bin/sh\ntouch "${path.join(top, "ran")}"\n`);
+    program(tools, "pnpm", `#!/bin/sh\necho "pnpm $*" >> "${calls}"\n`);
+    const env = { ...process.env, PATH: `${bin}:${tools}:${process.env.PATH}`, XDG_CACHE_HOME: path.join(top, "cache") };
+    spawnSync(process.execPath, [path.join(SCRIPTS, "loupe.mjs"), "check"], { cwd: app, encoding: "utf8", env });
+    assert.equal(existsSync(path.join(top, "ran")), false);
+    assert.match(readFileSync(calls, "utf8"), /^pnpm add --ignore-scripts /);
+  });
 
   it("is not the git the scripts run", () => {
     const { run, ran } = trap();
