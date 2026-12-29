@@ -359,7 +359,8 @@ describe("loupe generate on the fixture", () => {
       for (const entry of readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })) {
         const file = path.join(entry.parentPath, entry.name);
         if (!entry.isFile() || file.includes("node_modules")) continue;
-        writeFileSync(file, readFileSync(file, "utf8").replaceAll("\n", "\r\n"));
+        // A checkout on Windows has these already.
+        writeFileSync(file, readFileSync(file, "utf8").replace(/\r?\n/g, "\r\n"));
       }
     }
     const check = generate(root, [], true);
