@@ -1,5 +1,5 @@
-// What the touch points share: how an edit goes around a byte order mark, how a
-// revert is checked, and the JSON helpers. Each revert proposes candidates for
+// What the touch points share: how an edit goes around a byte order mark and
+// CRLF line endings, how a revert is checked, and the JSON helpers. Each revert proposes candidates for
 // the original; the one its own `apply` turns back into today's text byte for
 // byte is the file as it was before `init`. When none does (a hand edit moved things), the revert's own
 // fallback is used, which takes out only what Loupe wrote.
@@ -42,13 +42,13 @@ export function asideFromBom(tp: TouchPoint): TouchPoint {
 export function asideFromCrlf(tp: TouchPoint): TouchPoint {
   const crlf = (text: string | undefined) => text !== undefined && text.includes("\r\n") && !/(^|[^\r])\n/.test(text);
   const lf = <T extends string | undefined>(text: T) => (crlf(text) ? lfOnly(text as string) : text) as T;
-  const marked = <R extends Applied | Reverted>(text: string | undefined, result: R): R =>
+  const withCrlf = <R extends Applied | Reverted>(text: string | undefined, result: R): R =>
     crlf(text) && "text" in result ? { ...result, text: result.text.replaceAll("\n", "\r\n") } : result;
   return {
     ...tp,
     find: (text) => tp.find(lf(text)),
-    apply: (text) => marked(text, tp.apply(lf(text))),
-    revert: (text) => marked(text, tp.revert(lf(text))),
+    apply: (text) => withCrlf(text, tp.apply(lf(text))),
+    revert: (text) => withCrlf(text, tp.revert(lf(text))),
   };
 }
 

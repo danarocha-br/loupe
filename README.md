@@ -39,15 +39,18 @@ Loupe 0.x supports one setup, the one it was proven on:
 
 **Windows is not supported yet.** The install, `/loupe:install`, fails there at
 its compatibility check, because it can't run npm or pnpm. The check doesn't
-grade the operating system, so nothing else says so. Loupe's command was tried
-on Windows by hand, on a single app under npm and under pnpm:
+grade the operating system, so nothing else says so. Loupe's command, run
+directly rather than through the plugin, was tried on a single app under npm and
+under pnpm:
 
 - `init`, `doctor`, `next dev` and `next build` worked.
-- `remove` restored the app's files, but couldn't run npm or pnpm, so Loupe's
-  dependencies stayed in `package.json`.
-- With Git's default line endings, 0.2.2 reads its generated files as edited by
-  hand in a fresh clone, and `remove` there leaves `app/layout.tsx` with every
-  line changed. The next release fixes both.
+- `remove` restored the app's code, then failed to run npm or pnpm: Loupe's
+  dependencies stayed in `package.json` and the lockfile, and so did
+  `loupe/loupe.ledger.json`.
+- With Git's default line endings, 0.2.2 fails in a fresh clone of an installed
+  app: `doctor`, `generate` and `init` take generated files for hand edits, and
+  `remove` leaves most of them, with every line of `app/layout.tsx` changed. The
+  next release fixes this.
 
 A workspace and the Toolbar in a Windows browser haven't been tried.
 

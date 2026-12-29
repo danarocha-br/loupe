@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
+import { lfOnly } from "../generate/header.js";
 
 export type SourceSet = {
   /** Absolute path of the tsconfig the program is built from. */
@@ -114,7 +115,7 @@ export function statStamp(file: string): string | null {
 
 /** Hashed with LF line endings, so a CRLF checkout (Git's default on Windows) is the same source. */
 export function hashFile(file: string): string {
-  return `sha256:${createHash("sha256").update(readFileSync(file, "utf8").replaceAll("\r\n", "\n")).digest("hex")}`;
+  return `sha256:${createHash("sha256").update(lfOnly(readFileSync(file, "utf8"))).digest("hex")}`;
 }
 
 /** The npm package a file belongs to, or `undefined` for a repo file. */
