@@ -24,7 +24,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @danarocha/loupe build
-      - run: pnpm --filter @danarocha/loupe exec vitest run src/generate/generate.test.ts src/dirty-tree.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/git.test.ts
+      - run: pnpm --filter @danarocha/loupe exec vitest run src/generate/generate.test.ts src/dirty-tree.test.ts src/meta/meta.test.ts src/compat/setup.test.ts src/git.test.ts src/init/touch-points.test.ts
 
   install-trial:
     strategy:
