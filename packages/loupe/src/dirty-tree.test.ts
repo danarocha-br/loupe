@@ -1,8 +1,8 @@
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { committedRepo, git, makeRepo } from "./compat/repo.fixture.js";
-import { type GuardCommand, type Hints, NOTHING_WRITTEN, openGuard } from "./dirty-tree.js";
+import { type GuardCommand, type Hints, NOTHING_WRITTEN, openGuard, uncommittedGuarded } from "./dirty-tree.js";
 import { LEDGER_PATH } from "./names.js";
 
 function write(root: string, files: Record<string, string>): void {
@@ -232,6 +232,16 @@ describe("a root below the top of the git repository", () => {
     const { outer, mono } = nested();
     write(outer, { "mono/other.md": "x\n", "README.md": "changed\n" });
     expect(run("init", mono, ["a.txt"]).out).toEqual(["Note: 1 other file(s) have uncommitted changes; Loupe won't touch them."]);
+  });
+
+  // As `--app`, `--root` or the shell can give it: macOS and Windows open the folder whatever its case.
+  it("takes a root typed in another case for the folder git lists", (context) => {
+    const at = repo({ "apps/web/a.txt": "a\n" });
+    const typed = path.join(at, "APPS/Web");
+    context.skip(!existsSync(typed), "this filesystem tells the two cases apart");
+    write(at, { "apps/web/a.txt": "changed\n" });
+    expect(uncommittedGuarded(typed, ["a.txt"])).toEqual(["a.txt"]);
+    expect(run("init", typed, ["a.txt"]).refused).toBe(true);
   });
 
   it("follows a symlinked root to the same place git does", () => {

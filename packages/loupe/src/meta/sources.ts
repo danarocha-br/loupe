@@ -112,8 +112,9 @@ export function statStamp(file: string): string | null {
   return stats?.isFile() ? `${stats.mtimeMs}:${stats.size}` : null;
 }
 
+/** Hashed with LF line endings, so a CRLF checkout (Git's default on Windows) is the same source. */
 export function hashFile(file: string): string {
-  return `sha256:${createHash("sha256").update(readFileSync(file)).digest("hex")}`;
+  return `sha256:${createHash("sha256").update(readFileSync(file, "utf8").replaceAll("\r\n", "\n")).digest("hex")}`;
 }
 
 /** The npm package a file belongs to, or `undefined` for a repo file. */

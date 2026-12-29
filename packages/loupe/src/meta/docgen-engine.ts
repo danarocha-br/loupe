@@ -44,7 +44,11 @@ export function extractWithDocgen(
   const ast = ns ? parseOnly(ns, sources) : undefined;
 
   const byFile = new Map<string, Docgen.ComponentDoc[]>();
-  for (const doc of docs) byFile.set(doc.filePath, [...(byFile.get(doc.filePath) ?? []), doc]);
+  // TypeScript names a file with `/` on every system, and the source set with the system's own separator.
+  for (const doc of docs) {
+    const file = path.resolve(doc.filePath);
+    byFile.set(file, [...(byFile.get(file) ?? []), doc]);
+  }
 
   return sources.files.flatMap((file) => {
     const fileDocs = byFile.get(file) ?? [];
@@ -85,7 +89,8 @@ function compilerOptions(ts: typeof TypeScript, tsconfig: string): TypeScript.Co
     esModuleInterop: true,
     skipLibCheck: true,
   };
-  const read = ts.readConfigFile(tsconfig, ts.sys.readFile);
+  // With `/`: on a Windows path, TypeScript throws where it should report a syntax error in the file.
+  const read = ts.readConfigFile(tsconfig.split(path.sep).join("/"), ts.sys.readFile);
   if (read.error) return fallback;
   return { ...fallback, ...ts.parseJsonConfigFileContent(read.config, ts.sys, path.dirname(tsconfig)).options };
 }

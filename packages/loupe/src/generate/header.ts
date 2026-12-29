@@ -48,6 +48,9 @@ export function stampJson(body: string): string {
   return `{\n${line}\n${body.slice(2)}`;
 }
 
+/** Git on Windows checks a text file out with CRLF line endings by default, which is no edit of anyone's. */
+export const lfOnly = (text: string) => text.replaceAll("\r\n", "\n");
+
 export type HeaderState =
   /** No header line: the file was not written by `generate`. */
   | { kind: "foreign" }
@@ -57,7 +60,7 @@ export type HeaderState =
   | { kind: "edited" };
 
 export function readHeader(content: string): HeaderState {
-  const lines = content.split("\n");
+  const lines = lfOnly(content).split("\n");
   const index = lines.findIndex((line) => MARK.test(line));
   if (index === -1) return { kind: "foreign" };
   const line = lines[index] ?? "";

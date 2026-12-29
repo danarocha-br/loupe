@@ -6,8 +6,6 @@
 // A command may ask it more than once in a run (`init` asks again once the app is known, and after a yes), so the
 // guard says each thing once: the Note, and each file `--allow-dirty` lets through.
 
-import { realpathSync } from "node:fs";
-import path from "node:path";
 import { embeddedRepo, embeddedText, git } from "./git.js";
 
 export const NOTHING_WRITTEN = "Nothing was written.";
@@ -59,7 +57,7 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
     io.out(NOTHING_WRITTEN);
     return undefined;
   }
-  const prefix = prefixOf(top, root);
+  const prefix = prefixOf(root);
   // What this run has already said, so a second question doesn't say it again.
   let noted = false;
   const allowed = new Set<string>();
@@ -113,18 +111,21 @@ export function openGuard(command: GuardCommand, root: string, allowDirty: boole
  * can't list the changes: the caller says it doesn't know, rather than fail for a question it only reports on.
  */
 export function uncommittedGuarded(root: string, guarded: readonly string[]): string[] | undefined {
-  const top = gitTop(root);
-  if (!top) return undefined;
+  if (!gitTop(root)) return undefined;
   try {
-    return dirtyPaths(root, prefixOf(top, root), guarded).blocking;
+    return dirtyPaths(root, prefixOf(root), guarded).blocking;
   } catch {
     return undefined;
   }
 }
 
-/** Where the root sits inside the git top, so a monorepo's other packages stay out of it. */
-function prefixOf(top: string, root: string): string {
-  return path.relative(realpathSync(top), realpathSync(root)).split(path.sep).join("/");
+/**
+ * Where the root sits inside the git top, so a monorepo's other packages stay out of it. Asked of git, whose spelling
+ * of a folder is the one `git status` lists. Node can keep another, as typed (a case the disk ignores, or a Windows
+ * short name such as `RUNNER~1`), and a prefix that matches nothing would let every uncommitted change through.
+ */
+function prefixOf(root: string): string {
+  return git(root, ["rev-parse", "--show-prefix"]).replace(/\/?\r?\n$/, "");
 }
 
 function gitTop(root: string): string | undefined {
