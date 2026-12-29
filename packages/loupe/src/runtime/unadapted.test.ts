@@ -5,6 +5,7 @@ import { act, createElement as h, memo, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANCHOR_ATTRIBUTE, callSiteHint, callSiteId, instanceId, SOURCE_ATTRIBUTE } from "../call-site.js";
+import { REPO_ROOT } from "../command-line.js";
 import type { LayerStatus } from "../layer-status.js";
 import { type InspectorBody, type ListBody, panelView } from "../toolbar/panel-view/index.js";
 import { createAdapter } from "./adapter.js";
@@ -304,7 +305,7 @@ describe("anchored client Instances without an Adapter", () => {
 
   it("says Not generated yet for a component generate hasn't read, in the list and on the Instance's badge", () => {
     render([h(Button, { key: "b", ...loader("Button") }, "Save"), h(NewCard, { key: "c", ...loader("NewCard") })]);
-    const layer: LayerStatus = { command: "pnpm exec loupe generate", missing: false, format: null, stale: [], notGenerated: ["NewCard"] };
+    const layer: LayerStatus = { command: { text: "pnpm exec loupe generate", from: REPO_ROOT }, missing: false, format: null, stale: [], notGenerated: ["NewCard"] };
     const list = panelView({ debug: loupe, layer, selected: null, scope: "instance", seen: NONE_SEEN }).body as ListBody;
     const card = list.groups.find((group) => group.component === "NewCard");
     expect(card?.verdict).toMatchObject({ supported: false, reason: "not-generated", status: { kind: "not-generated", text: "Not generated yet" } });
@@ -325,7 +326,7 @@ describe("anchored client Instances without an Adapter", () => {
 
     const body = panelView({ debug: loupe, layer, selected: at("NewCard"), scope: "instance", seen: NONE_SEEN }).body as InspectorBody;
     expect(body.verdict).toMatchObject({ reason: "not-generated", status: { kind: "not-generated", text: "Not generated yet" } });
-    expect(body.coverage.notGenerated).toEqual({ tag: { kind: "not-generated", text: "Not generated yet" }, command: "pnpm exec loupe generate" });
+    expect(body.coverage.notGenerated).toEqual({ tag: { kind: "not-generated", text: "Not generated yet" }, command: "pnpm exec loupe generate", toReadProps: "from the repo root to read its props." });
     // Not "no prop can be Editable": generate hasn't judged its props yet.
     expect(body.note).toBeNull();
 

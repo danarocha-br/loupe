@@ -23,7 +23,6 @@ import type {
   NoticeView,
   PropItem,
   ScopeTarget,
-  StatusTag,
   Tag,
   Verdict,
   Write,
@@ -167,8 +166,8 @@ export type InspectorBody = {
     noCallSite: string;
     /** One bar segment per prop up to a dozen; past that, two proportional ones. */
     segmented: boolean;
-    /** When `generate` hasn't read this component yet: the tag, and the command that would. */
-    notGenerated: { tag: StatusTag; command: string } | null;
+    /** When `generate` hasn't read this component yet: the tag, the command that would, and where to run it. */
+    notGenerated: IdentityView["notGenerated"];
   };
   editable: PropItem[];
   inspectOnly: PropItem[];

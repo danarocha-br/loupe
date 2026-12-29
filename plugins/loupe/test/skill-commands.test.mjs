@@ -38,6 +38,13 @@ describe("the skills' install", () => {
     assert.match(text("remove"), /undo edits was to a `package\.json`, run the install once that run ends `outcome: ok`/);
   });
 
+  it("quotes a name from the repo as one argument, and asks about one a shell could read as more", () => {
+    for (const skill of SKILLS) {
+      assert.ok(text(skill).includes("goes into a command as one argument, quoted for the shell you run it in."), skill);
+      assert.ok(text(skill).includes("show the designer the command and wait for a yes before you run it."), skill);
+    }
+  });
+
   it("names each repo's own lockfile", () => {
     for (const skill of SKILLS) {
       for (const lockfile of ["`pnpm-lock.yaml`", "`package-lock.json`", "`npm-shrinkwrap.json`"]) assert.ok(text(skill).includes(lockfile), `${skill}: ${lockfile}`);

@@ -1,7 +1,7 @@
 import { Button, Card } from "@loupe/ui";
 import { Example } from "@loupe/ui/workbench";
 import { Identity } from "../../src/index.js";
-import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, WORDS } from "../../src/samples.js";
+import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, TO_READ_PROPS, WORDS } from "../../src/samples.js";
 import { Said, say } from "./said.js";
 
 /** An Instance with nothing around it: no change numbers, tags, chips or Inside. */
@@ -28,7 +28,7 @@ export const IDENTITY_EXAMPLES = [
   </Example>,
   <Example key="not-generated" title="Not generated yet" note="The verdict says so, over the command that generates it.">
     <Card variant="divided">
-      <Identity identity={{ ...UNREACHED, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} words={WORDS.inspector} />
+      <Identity identity={{ ...UNREACHED, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate", toReadProps: TO_READ_PROPS } }} words={WORDS.inspector} />
     </Card>
   </Example>,
   <Example key="not-on-the-page" title="Not on the page" note="The Instance is gone: what was held for it, and its reset.">

@@ -338,7 +338,8 @@ from the Proposal is quoted on one line, so a label or a row key can't write a
 line of its report. When the agent is done, the same command
 with `--check` exits 0 only once every Apply change is in the code. The
 Proposal names the exact command, `--out` included when your Product layer is
-in neither `packages/loupe` nor, in a single app, `loupe/`.
+in neither `packages/loupe` nor, in a single app, `loupe/`, and the folder to run
+it from when that isn't the repo root.
 
 Loupe itself never edits your code: the agent does, at the call sites you
 changed, never in a design-system default and never in the Product layer.
@@ -358,12 +359,18 @@ pnpm -C apps/app exec loupe generate
 In a workspace the `loupe` command is installed in the app, not at the repo
 root, so a plain `pnpm exec loupe` from the root answers "Command "loupe" not
 found". In a single app the root is the app, and `pnpm exec loupe generate` is
-the command. You can also ask Claude to run it. It rewrites only what changed. Commit what it writes.
+the command. When your app's folder has a character in its name that shells read
+differently, anything but unaccented letters, digits, spaces and `. _ / @ -`, or
+starts with `-`, the panel leaves the folder out of the command and says to run it
+from there. When the Product layer's path has such a name, the command has
+`--out <layer>`, and the panel says which path goes there.
+You can also ask Claude to run it. It rewrites only what changed. Commit what it
+writes.
 
 If the panel says **Product layer missing**, `adapt-list.json` is gone, as after a
 branch switch to a branch without it. Restore it with git. If the rest of the Product
 layer is intact, you can write it again instead: run the command in the panel from
-the repo root, replacing each `<dir>` with a path from the app folder (`pnpm -C` runs
+where it says to, replacing each `<dir>` with a path from the app folder (`pnpm -C` runs
 it from there, so `.` is the app itself). When the command also has
 `--specifier <name>`, the layer has no package name for `generate` to read, so
 replace `<name>` with the path the app imports it by, such as `@/loupe`. Once the

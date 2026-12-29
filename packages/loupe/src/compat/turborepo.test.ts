@@ -284,9 +284,9 @@ describe("a repo that no longer says which package manager installs it", () => {
     const root = await stray();
     const paths = { root, adaptList: join(root, "packages/loupe/adapt-list.json"), app: join(root, "apps/web") };
     const bin = (at: string) => ({ [`${at}/node_modules/.bin/loupe`]: "" });
-    expect(generateCommand(paths)).toBe("cd apps/web && ./node_modules/.bin/loupe generate");
+    expect(generateCommand(paths).text).toBe("cd apps/web && ./node_modules/.bin/loupe generate");
     const hoisted = committedRepo({ ...bin("."), "yarn.lock": "" }, turborepoRepo);
-    expect(generateCommand({ root: hoisted, adaptList: join(hoisted, "packages/loupe/adapt-list.json"), app: join(hoisted, "apps/web") })).toBe(
+    expect(generateCommand({ root: hoisted, adaptList: join(hoisted, "packages/loupe/adapt-list.json"), app: join(hoisted, "apps/web") }).text).toBe(
       "cd apps/web && ../../node_modules/.bin/loupe generate",
     );
   });

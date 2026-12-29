@@ -13,7 +13,7 @@ import path from "node:path";
 import { parse } from "@babel/parser";
 import { ADAPT_LIST_FORMAT_VERSION, type AdaptListRoots, componentsOfRoot, parseAdaptList } from "./adapt-list.js";
 import { parseJsonText } from "./bom.js";
-import { type CommandPaths, installedBinCommand, loupeCommand } from "./command-line.js";
+import { type CommandPaths, installedBinCommand, loupeCommand, type PrintedCommand } from "./command-line.js";
 import { packageManagerAt } from "./compat/repo.js";
 import type { FormatNotice } from "./format-notice.js";
 import { isAppFolder } from "./layer-place.js";
@@ -32,11 +32,11 @@ export type StaleModule = {
 
 export type LayerStatus = {
   /**
-   * The command that rewrites the Product layer, run from the repo root. While `missing`,
+   * The command that rewrites the Product layer, and where to run it. While `missing`,
    * the one that writes it again: `generate` reads its roots (and, for a layer with no
    * package name, its specifier) from the file that is gone, so that run names them.
    */
-  command: string;
+  command: PrintedCommand;
   /**
    * True when `adapt-list.json` is gone, as after a branch switch. `withLoupe` can't
    * start without it, so a file missing here was there when the dev server began.
@@ -73,13 +73,13 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
 /**
  * `loupe generate` as the repo's package manager runs it, such as `pnpm -C apps/app exec loupe generate`, with
  * `--out` only when the layer isn't where `generate` looks by itself. No `--root`: run from the app, `generate` finds
- * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. Paths are quoted
- * for a POSIX shell when they need it, since the doctor's come from a ledger anyone can edit.
+ * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. A path that shells read
+ * apart is left out and said in words (`command-line.ts`), since the doctor's come from a ledger anyone can edit.
  *
  * Where the repo has no Package manager, it runs the installed bin by its path. The check refuses such a repo
  * (ADR 0015), but one installed before it came to that still has a dev server to serve.
  */
-export function generateCommand(paths: LayerPaths): string {
+export function generateCommand(paths: LayerPaths): PrintedCommand {
   const packageManager = packageManagerAt(paths.root);
   if (packageManager !== null) return loupeCommand("generate", commandPaths(paths), packageManager);
   return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBin(paths))));
@@ -101,10 +101,11 @@ function nearestBin({ app, root }: LayerPaths): string {
  * package.json holds one or it is a single app's folder (another in-app layer, like the fixture's, has neither).
  * The Toolbar's card, `withLoupe` and `loupe doctor` all name this one.
  */
-export function writeAgainCommand(paths: LayerPaths): string {
+export function writeAgainCommand(paths: LayerPaths): PrintedCommand {
   const layer = path.dirname(paths.adaptList);
   const named = hasPackageName(layer) || isAppFolder(paths.root, layer);
-  return `${generateCommand(paths)} ${ROOT_FLAGS}${named ? "" : ` ${SPECIFIER_FLAG}`}`;
+  const { text, from } = generateCommand(paths);
+  return { text: `${text} ${ROOT_FLAGS}${named ? "" : ` ${SPECIFIER_FLAG}`}`, from };
 }
 
 /** The rule `generate` follows: the specifier is the layer's package.json `name`, where it has one, unless the run is told one. */

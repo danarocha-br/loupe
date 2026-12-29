@@ -36,6 +36,7 @@ import {
   TAGS,
   TEXT,
   THIS_INSTANCE,
+  toReadProps,
   unmountedTag,
   whereText,
 } from "./words.js";
@@ -144,7 +145,7 @@ export function inspectorBody(
   const chips = row ? scopeChips(page.records, row, labels) : [];
   const crumbs = reads.ancestors(id).map((ancestor) => ({ id: ancestor, label: reads.inspect(ancestor)?.component ?? ancestor }));
   const members = scoped ? membersView(scoped, id, page.rows, reads.name, row ? pageSize(page, row) : undefined, scopes, hueOf(page, inspection.component)) : null;
-  const coverageNotGenerated = notGenerated ? { tag: NOT_GENERATED, command: page.command } : null;
+  const coverageNotGenerated = notGenerated ? { tag: NOT_GENERATED, command: page.command.text, toReadProps: toReadProps(page.command) } : null;
   const editableRows = inspection.rows
     .filter((candidate) => candidate.editable)
     .map((candidate) =>

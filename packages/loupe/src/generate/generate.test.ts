@@ -568,7 +568,7 @@ describe("the root of a workspace inside a larger git checkout", () => {
     const { root, app } = nestedRepo();
     // `init` passes the workspace as the root.
     expect(runGenerate({ out: OUT, root, ...FIRST_ROOTS, check: false, verbose: false }, root).ok).toBe(true);
-    const command = generateCommand({ root, adaptList: path.join(root, OUT, "adapt-list.json"), app });
+    const { text: command } = generateCommand({ root, adaptList: path.join(root, OUT, "adapt-list.json"), app });
     expect(command).toBe("pnpm -C fixture/app exec loupe generate --out loupe");
     const rerun = runPrinted(command, root);
     expect(rerun.ok).toBe(true);
@@ -578,7 +578,7 @@ describe("the root of a workspace inside a larger git checkout", () => {
   it("writes a missing default layer again into the workspace, not the outer checkout", () => {
     const { root, top, app } = nestedRepo();
     const adaptList = path.join(root, "packages/loupe/adapt-list.json");
-    const command = writeAgainCommand({ root, adaptList, app });
+    const { text: command } = writeAgainCommand({ root, adaptList, app });
     expect(command).toBe("pnpm -C fixture/app exec loupe generate --design-system <dir> --app <dir> --specifier <name>");
     const written = runPrinted(command, root, { "--design-system": "../design-system", "--app": ".", "--specifier": "@repo/loupe" });
     expect(written.ok).toBe(true);
@@ -594,7 +594,7 @@ describe("the root of a workspace inside a larger git checkout", () => {
     const manifest = path.join(app, "package.json");
     writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), workspaces: ["components/*"] }));
     const adaptList = path.join(root, "packages/loupe/adapt-list.json");
-    const command = writeAgainCommand({ root, adaptList, app });
+    const { text: command } = writeAgainCommand({ root, adaptList, app });
     const written = runPrinted(command, root, { "--design-system": "../design-system", "--app": ".", "--specifier": "@repo/loupe" });
     expect(written.ok).toBe(true);
     expect(parseAdaptList(readFileSync(adaptList, "utf8"), adaptList)).toMatchObject({

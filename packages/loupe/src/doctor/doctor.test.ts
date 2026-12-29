@@ -25,6 +25,7 @@ import {
   rootAppRepo,
   snapshot,
 } from "../compat/repo.fixture.js";
+import { REPO_ROOT } from "../command-line.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import { readLayerStatus } from "../layer-status.js";
 import { version } from "../version.js";
@@ -256,10 +257,10 @@ describe("loupe doctor reporting drift", () => {
     rmSync(adaptList);
     const { code, text } = await doctor(root);
     // The card reads its command from the layer status, run from the app.
-    expect(readLayerStatus({ root, adaptList, app: path.join(root, "apps/web") }).command).toBe(WRITE_AGAIN);
+    expect(readLayerStatus({ root, adaptList, app: path.join(root, "apps/web") }).command).toEqual({ text: WRITE_AGAIN, from: REPO_ROOT });
     // The words are `missingLayerAdvice`'s, tested on its own; the card's shape puts the command on its own line.
     expect(text).toContain(
-      ["  ✗ adapt-list.json is missing", `    ${missingLayerAdvice(WRITE_AGAIN, "the command below")}`, `    ${WRITE_AGAIN}`].join("\n"),
+      ["  ✗ adapt-list.json is missing", `    ${missingLayerAdvice({ text: WRITE_AGAIN, from: REPO_ROOT }, "the command below")}`, `    ${WRITE_AGAIN}`].join("\n"),
     );
     // Plain `generate` reads its roots from the file that is gone.
     expect(text).not.toContain("Run loupe generate.");
@@ -277,7 +278,7 @@ describe("loupe doctor reporting drift", () => {
   it("names the generate command the Toolbar's cards read from the layer status", async () => {
     const root = await installed();
     const adaptList = path.join(root, "packages/loupe/adapt-list.json");
-    expect(readLayerStatus({ root, adaptList, app: path.join(root, "apps/web") }).command).toBe(COMMAND);
+    expect(readLayerStatus({ root, adaptList, app: path.join(root, "apps/web") }).command).toEqual({ text: COMMAND, from: REPO_ROOT });
   });
 
   it("names the command after a list cut short, not inside it", async () => {

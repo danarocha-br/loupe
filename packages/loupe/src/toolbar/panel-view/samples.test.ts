@@ -4,10 +4,11 @@
 // views pass, value for value, and each of its functions says the same for the same input.
 
 import { describe, expect, it } from "vitest";
-import { STATUSES, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, TAGS, WORDS } from "@loupe/patterns/testing";
+import { STATUSES, STRIP_COVERED, STRIP_MARKS_HIDDEN, STRIP_PICK_MANY, STRIP_PICK_ONE, TAGS, TO_READ_PROPS, WORDS } from "@loupe/patterns/testing";
+import { REPO_ROOT } from "../../command-line.js";
 import { LAUNCHER_WORDS, OUTLINE_WORDS, SHEET_WORDS } from "./chrome.js";
 import type { StripState } from "./types.js";
-import { COMMAND_WORDS, COPY_WORDS, FOOTER_WORDS, HEADER_WORDS, INSPECTOR_WORDS, inspectOnlyTag, LIST_WORDS, NOT_GENERATED, TAGS as PANEL_TAGS, stripView, SUPPORTED } from "./words.js";
+import { COMMAND_WORDS, COPY_WORDS, FOOTER_WORDS, HEADER_WORDS, INSPECTOR_WORDS, inspectOnlyTag, LIST_WORDS, NOT_GENERATED, TAGS as PANEL_TAGS, stripView, SUPPORTED, toReadProps } from "./words.js";
 
 const REAL: Record<keyof typeof WORDS, unknown> = {
   inspector: INSPECTOR_WORDS,
@@ -71,6 +72,10 @@ function said(value: unknown, at: string, probes: Record<string, unknown[][]> = 
 }
 
 describe("the patterns' sample words", () => {
+  it("say where to run a command as panel-view does", () => {
+    expect(TO_READ_PROPS).toBe(toReadProps({ text: "pnpm exec loupe generate", from: REPO_ROOT }));
+  });
+
   it("spell out a bundle for each of panel-view's", () => {
     expect(Object.keys(WORDS).sort()).toEqual(Object.keys(REAL).sort());
   });

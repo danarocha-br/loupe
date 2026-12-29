@@ -97,7 +97,11 @@ export function withLoupe<C extends Config>(
       throw new Error(`withLoupe: ${adaptList} is missing. ${missingLayerAdvice(command)}`, { cause: error });
     }
     const format = formatOf(text);
-    const notice = format && `${formatNotice(format)} ${generateCommand({ root, adaptList, app: env.LOUPE_APP })}`;
+    let notice: string | null = null;
+    if (format) {
+      const command = generateCommand({ root, adaptList, app: env.LOUPE_APP });
+      notice = `${formatNotice(format, command)} ${command.text}`;
+    }
     try {
       parseAdaptList(text, adaptList);
     } catch (error) {

@@ -74,7 +74,7 @@ export function Identity({ identity, words, nameLang, heading, actions, children
       {notGenerated && (
         <div data-identity-not-generated="" data-testid="not-generated">
           <span data-identity-not-generated-title="">{notGenerated.tag.text}</span> {words.run} <span data-identity-command="">{notGenerated.command}</span>{" "}
-          {words.fromRootToReadProps}
+          {notGenerated.toReadProps}
         </div>
       )}
       {actions && <div data-identity-actions="">{actions}</div>}

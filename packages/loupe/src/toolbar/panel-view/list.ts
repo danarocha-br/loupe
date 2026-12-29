@@ -16,6 +16,7 @@ import { componentVerdict } from "./verdict.js";
 import { MAP_HUES } from "@loupe/patterns/tokens";
 import {
   blockLead,
+  commandTitle,
   heldValues,
   inspectText,
   instanceLabel,
@@ -59,7 +60,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
     const verdict = componentVerdict(group, reads, page);
     const notGenerated = !verdict.supported && verdict.reason === "not-generated";
     const notes: GroupItem["notes"] = [];
-    // The verdict's words, first: the row has no status chip, and its tooltip (`statusTitle`) is the command to run.
+    // The verdict's words, first: the row has no status chip, and its tooltip (`statusTitle`) is the command to run, and where.
     if (notGenerated) notes.push({ kind: "not-generated", text: NOT_GENERATED.text });
     if (group.overrides > 0) notes.push({ kind: "overrides", text: overridesNote(group.overrides) });
     if (page.stale.has(group.component)) notes.push({ kind: "stale", text: TAGS.stale.text });
@@ -106,7 +107,7 @@ export function listBody(page: Page, reads: Reads, keys: Keys): ListBody {
       sites: callSites(group.instances, reads, verdict.supported),
       sitesText: sitesText(new Set(group.instances.map((row) => row.anchor)).size),
       verdict,
-      statusTitle: verdict.supported ? null : notGenerated ? page.command : verdict.reasonText,
+      statusTitle: verdict.supported ? null : notGenerated ? commandTitle(page.command) : verdict.reasonText,
       notes,
       outlineIds: group.instances.map((row) => row.id),
       instances: [...mounted, ...unmounted],

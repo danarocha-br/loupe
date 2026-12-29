@@ -5,6 +5,7 @@ const layer = vi.hoisted(() => ({ read: (): unknown => null }));
 vi.mock("../layer-status.js", () => ({ readLayerStatus: () => layer.read() }));
 vi.mock("next/headers", async () => (await import("./next-request.fixture.js")).nextHeaders);
 
+import { REPO_ROOT } from "../command-line.js";
 import { missingLayerAdvice } from "../format-notice.js";
 import type { LayerStatus } from "../layer-status.js";
 import { readProductLayerStatus } from "./layer-server.js";
@@ -60,7 +61,7 @@ describe("readProductLayerStatus", () => {
 
   // A Product layer that went missing is a status the Toolbar shows, not a failure.
   const status = (missing: boolean): LayerStatus => ({
-    command: missing ? "pnpm -C apps/web exec loupe generate --design-system <dir> --app <dir>" : "pnpm -C apps/web exec loupe generate",
+    command: { text: `pnpm -C apps/web exec loupe generate${missing ? " --design-system <dir> --app <dir>" : ""}`, from: REPO_ROOT },
     missing,
     format: null,
     stale: [],

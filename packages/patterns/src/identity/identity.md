@@ -19,9 +19,9 @@ The top of the Inspector card, which says what is selected (DESIGN.md "Identity"
   - `status` (a verdict or a plain status), `keys`;
   - `name`, `nameTitle`, and `ownName`, true when the name is the app's own words;
   - `where`: `{ file, line }`, or one line of words, drawn as one line after a file glyph. `whereTitle`, `id` (null once gone);
-  - `note` (once gone), `tags`, `chips`, `held` (what a gone Instance still holds), `notGenerated` (`{ tag, command }`);
+  - `note` (once gone), `tags`, `chips`, `held` (what a gone Instance still holds), `notGenerated` (`{ tag, command, toReadProps }`: its last words say where to run the command);
   - `crumbs`, nearest first.
-- `words`: `inside`, `run` and `fromRootToReadProps`, `change(n)` for its change numbers.
+- `words`: `inside`, `run`, `change(n)` for its change numbers.
 - `onCrumb(id)` for an Instance in Inside.
 - `nameLang`: the app's language, given to the headline only when `ownName`. `heading`: its ref, for the view that moves focus to it.
 - `actions`: the view's buttons (Hold open, Reset this Instance), on a line of their own, 6px under the rest. `children`: the view's, after the actions (NoGroup).

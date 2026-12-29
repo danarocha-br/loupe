@@ -3,6 +3,7 @@
 // headings and button names stay in the views, beside the element they name.
 
 import { callSiteLabels, parseHint } from "../../call-site.js";
+import { type PrintedCommand, REPO_ROOT } from "../../command-line.js";
 import type { DefaultValue } from "../../meta/types.js";
 import type { NoteKind } from "../../runtime/inspect.js";
 import type { LastSeen } from "../../runtime/registry.js";
@@ -128,8 +129,13 @@ export const TEXT = {
   empty: "empty",
   none: "None",
   run: "Run",
-  fromRootToReadProps: "from the repo root to read its props.",
 } as const;
+
+/** What ends "Run `loupe generate`" in the Inspector: where, and what for. */
+export const toReadProps = (command: PrintedCommand) => `from ${command.from} to read its props.`;
+
+/** The command as a tooltip, with where to run it unless that is the repo root and nothing more. */
+export const commandTitle = ({ text, from }: PrintedCommand) => (from === REPO_ROOT ? text : `${text}, from ${from}`);
 
 /** The Inspector's patterns' words (the patterns' contract, `InspectorWords`). */
 export const INSPECTOR_WORDS: InspectorWords = {
@@ -144,7 +150,6 @@ export const INSPECTOR_WORDS: InspectorWords = {
   was: (value) => `was ${value}`,
   inside: "Inside",
   run: TEXT.run,
-  fromRootToReadProps: TEXT.fromRootToReadProps,
   instances: "Instances",
   untick: TEXT.untick,
   picked: TEXT.picked,
