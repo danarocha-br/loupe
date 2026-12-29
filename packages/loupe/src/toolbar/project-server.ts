@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { detectPackageManager, type PackageManagerName } from "../compat/repo.js";
 import { commandPaths } from "../layer-status.js";
+import { type Launch, launch } from "../program.js";
 import { type ProposalProject, UNKNOWN_PROJECT } from "../proposal/types.js";
 import { refusal } from "./server-guard.js";
 
@@ -23,11 +24,17 @@ import { refusal } from "./server-guard.js";
 const MARKER = "loupe-proposal-context";
 
 function git(args: string[]): Promise<string | null> {
+  let run: Launch;
+  try {
+    run = launch("git", args, process.cwd());
+  } catch {
+    return Promise.resolve(null);
+  }
   return new Promise((resolve) => {
     execFile(
-      "git",
-      args,
-      { cwd: process.cwd(), timeout: 5000, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", LOUPE_CALLER: MARKER } },
+      run.file,
+      run.args,
+      { ...run.options, timeout: 5000, maxBuffer: 16 * 1024 * 1024, env: { ...run.options.env, GIT_TERMINAL_PROMPT: "0", LOUPE_CALLER: MARKER } },
       (error, stdout) => resolve(error ? null : stdout.trim()),
     );
   });

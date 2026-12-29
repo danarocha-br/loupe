@@ -46,6 +46,7 @@ import {
 } from "./ledger.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "./pin.mjs";
 import { errLine, printError } from "./print.mjs";
+import { childEnv, launch } from "./program.mjs";
 
 /** Exit code when `--pinned` finds a copy of another version. */
 export const EXIT_OTHER_VERSION = 3;
@@ -180,11 +181,29 @@ export function chooseCommand({ args, pinned, app, ledgerVersion, local, package
 
 const print = (result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 
+/**
+ * How to start `choice` from `cwd`: Node by the path it runs from, and npm or pnpm by theirs, never one in the
+ * repository the runner was started in. An older Loupe starts git by its bare name: `childEnv` takes the repository's
+ * folders off its `PATH`, and has Node on Windows (22.12 and later) leave the folder it runs in out of that search.
+ */
+function start(cwd, command, argv) {
+  if (command === process.execPath) return { file: command, args: argv, options: { cwd, env: childEnv(process.env, process.platform, [cwd, process.cwd()]) } };
+  return launch(command, argv, cwd, { apart: [process.cwd()] });
+}
+
 /** Spawns `choice` from `cwd`. Undefined when it couldn't run, said on standard error. */
 function spawn(cwd, choice, argv, options) {
-  const run = spawnSync(choice.command, argv, { cwd, ...options });
-  if (!run.error) return run;
-  errLine(`Couldn't run ${choice.command}: ${run.error.message}`);
+  let error;
+  try {
+    const { file, args, options: found } = start(cwd, choice.command, argv);
+    const run = spawnSync(file, args, { ...found, ...options });
+    if (!run.error) return run;
+    error = run.error;
+  } catch (thrown) {
+    if (thrown.code !== "ENOENT") throw thrown;
+    error = thrown;
+  }
+  errLine(`Couldn't run ${choice.command}: ${error.message}`);
   return undefined;
 }
 
@@ -303,9 +322,9 @@ function main(argv) {
   const choice = chooseCommand({ args: given, pinned, ...seen, packageManager: detectPackageManager(root) });
   if ("refuse" in choice) return refuse(choice.refuse, choice.version, OTHER_VERSION, EXIT_OTHER_VERSION);
   errLine(`Running loupe ${given.join(" ")} with ${choice.label}`);
-  const start = (ready) =>
+  const go = (ready) =>
     command ? runForResult(root, command, ready) : (spawn(root, ready, ready.argv, { stdio: "inherit" })?.status ?? 1);
-  return choice.fetch ? withRelease(choice, start) : start(choice);
+  return choice.fetch ? withRelease(choice, go) : go(choice);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

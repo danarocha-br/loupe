@@ -95,13 +95,22 @@ describe("a repository git finds by its .git", () => {
 });
 
 describe("git.ts", () => {
-  it("is the only way the CLI runs git, but for the Toolbar's action", () => {
-    const src = import.meta.dirname;
-    const runs = readdirSync(src, { recursive: true, encoding: "utf8" })
+  const src = import.meta.dirname;
+  const holding = (pattern: RegExp) =>
+    readdirSync(src, { recursive: true, encoding: "utf8" })
       .filter((file) => /\.(?:c|m)?tsx?$/.test(file) && !/\.(?:test|fixture)\.tsx?$/.test(file))
-      .filter((file) => /(?:exec|spawn)\w*\(\s*["'`]git\b/.test(readFileSync(path.join(src, file), "utf8")))
+      .filter((file) => pattern.test(readFileSync(path.join(src, file), "utf8")))
       .map((file) => file.split(path.sep).join("/"))
       .sort();
-    expect(runs).toEqual(["git.ts", "toolbar/project-server.ts"]);
+
+  it("is the only way the CLI runs git, but for the Toolbar's action", () => {
+    expect(holding(/launch\(\s*["'`]git\b/)).toEqual(["git.ts", "toolbar/project-server.ts"]);
+  });
+
+  it("and no module starts a program by a bare name", () => {
+    // A module that comes to start programs goes on this list once it starts them by `launch` or by a full path.
+    const starting = ["doctor/build.ts", "doctor/config-import.ts", "git.ts", "remove/command.ts", "toolbar/project-server.ts"];
+    expect(holding(/["'](?:node:)?child_process["']/)).toEqual(starting);
+    expect(holding(/\b(?:exec|execFile|spawn)(?:Sync)?\(\s*["'`]/)).toEqual([]);
   });
 });

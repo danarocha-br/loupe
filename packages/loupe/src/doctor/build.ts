@@ -10,6 +10,7 @@ import { nextDir } from "../compat/repo.js";
 import type { LayerPlace } from "../layer-place.js";
 import { compare } from "../meta/sources.js";
 import { NPM_PACKAGE } from "../names.js";
+import { childEnv, type Launch, launch } from "../program.js";
 
 /**
  * What must not appear anywhere in a production build.
@@ -70,14 +71,22 @@ export type BuildRunner = (appAbs: string, io: { out: (line: string) => void; js
 export const nextBuild: BuildRunner = async (appAbs, io) => {
   const dir = nextDir(appAbs);
   if (!dir) return { code: 1, describe: `Next.js is not installed in ${appAbs}` };
-  // Under Bun, `process.execPath` is Bun; fall back to the Node on PATH.
-  const node = process.versions.bun ? "node" : process.execPath;
   const describe = `Node ${process.versions.bun ? "from PATH" : process.versions.node}, \`next build\``;
-  io.out(`  Running next build under ${node} in ${appAbs} …`);
+  const args = [path.join(dir, "dist", "bin", "next"), "build"];
+  // The build runs the app's own code, so its repository's folders stay on PATH.
+  let run: Launch = { file: process.execPath, args, options: { cwd: appAbs, env: childEnv() } };
+  // Under Bun, `process.execPath` is Bun; fall back to the Node on PATH.
+  try {
+    if (process.versions.bun) run = launch("node", args, appAbs);
+  } catch (error) {
+    io.out(`  ${(error as Error).message}`);
+    return { code: 127, describe };
+  }
+  io.out(`  Running next build under ${run.file} in ${appAbs} …`);
   const code = await new Promise<number>((resolve) => {
-    const child = spawn(node, [path.join(dir, "dist", "bin", "next"), "build"], {
-      cwd: appAbs,
-      env: { ...process.env, NODE_ENV: "production" },
+    const child = spawn(run.file, run.args, {
+      ...run.options,
+      env: { ...run.options.env, NODE_ENV: "production" },
       stdio: ["ignore", io.json ? 2 : "inherit", "inherit"],
     });
     child.on("error", () => resolve(127));

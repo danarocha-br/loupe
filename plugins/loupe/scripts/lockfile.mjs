@@ -19,6 +19,7 @@ import { git } from "./git.mjs";
 import { findRoot, lockfileName, oneInstall, parseJson, recordsInstall } from "./ledger.mjs";
 import { APP_FOLDER_LEDGER, LEDGER, LOUPE_PACKAGE, PRODUCT_LAYER, PRODUCT_LAYER_PACKAGE } from "./pin.mjs";
 import { errLine, outLine, printError } from "./print.mjs";
+import { launch } from "./program.mjs";
 
 // A single app has only the first: its Product layer is a folder, which no lockfile names.
 const OWN = new Set([LOUPE_PACKAGE, PRODUCT_LAYER_PACKAGE]);
@@ -464,9 +465,10 @@ function lockfileAt(root, ref, lockfile) {
 }
 
 /** Prints the install's output only when it fails: a passing one can list every unmet peer in the workspace. */
-function passes(root, [program, ...args]) {
-  const result = spawnSync(program, args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
+function passes(run) {
+  const result = spawnSync(run.file, run.args, { ...run.options, encoding: "utf8", maxBuffer: 1 << 26 });
   if (result.status === 0) return true;
+  if (result.error) errLine(result.error.message);
   process.stderr.write(`${result.stdout ?? ""}${result.stderr ?? ""}`.split("\n").slice(-40).join("\n"));
   return false;
 }
@@ -514,10 +516,12 @@ function main(argv) {
   for (const line of render(c, label, { lockfile, leftovers })) outLine(line);
   if (command === "report") return 0;
 
-  /** Writes `text`, and puts `current` back unless `command` passes on it. */
-  const keeps = (text, command) => {
+  /** Found before the lockfile is written, so a missing npm or pnpm leaves it as it is. */
+  const find = ([program, ...args]) => launch(program, args, root);
+  /** Writes `text`, and puts `current` back unless `run` passes on it. */
+  const keeps = (text, run) => {
     writeFileSync(file, text);
-    if (passes(root, command)) return true;
+    if (passes(run)) return true;
     writeFileSync(file, current);
     return false;
   };
@@ -529,7 +533,7 @@ function main(argv) {
       errLine(`${lockfile} isn't laid out as npm writes it, so npm's leftover can't be taken out alone. Nothing was written.`);
       return 1;
     }
-    if (keeps(text, check)) {
+    if (keeps(text, find(check))) {
       outLine(`${lockfile} no longer has what npm left for ${LAYER_IMPORTER}, and npm ci accepts it as is.`);
       return 0;
     }
@@ -546,13 +550,14 @@ function main(argv) {
     );
     return 1;
   }
+  const installing = find(install);
   outLine(`Writing ${lockfile} from ${label}, and checking it with ${install.join(" ")}.`);
-  if (keeps(baseText, install)) {
+  if (keeps(baseText, installing)) {
     outLine(`${lockfile} is back to ${label}, and ${install[0]} accepts it as is.`);
     return 0;
   }
   // The failed install may have changed node_modules for the old lockfile.
-  passes(root, install);
+  passes(installing);
   errLine(`${install[0]} refused ${label}'s lockfile against today's package.json files, ${back}`);
   return 1;
 }

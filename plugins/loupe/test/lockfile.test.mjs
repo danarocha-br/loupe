@@ -450,9 +450,10 @@ describe("npm lockfile restore", () => {
     const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
     made.push(work);
     const lock = path.join(work, name);
-    const bin = path.join(work, ".bin");
+    // Outside the repository: no program is taken from inside it.
+    const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
+    made.push(bin);
     const calls = path.join(bin, "calls");
-    mkdirSync(bin);
     writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "npm $*" >> "${calls}"\nexit ${exit}\n`);
     chmodSync(path.join(bin, "npm"), 0o755);
     const git = (...args) => execFileSync("git", args, { cwd: work, encoding: "utf8" });
@@ -460,7 +461,6 @@ describe("npm lockfile restore", () => {
     git("config", "user.email", "t@example.com");
     git("config", "user.name", "t");
     writeFileSync(path.join(work, "package.json"), JSON.stringify({ name: "shop", workspaces: ["apps/*", "packages/*"] }));
-    writeFileSync(path.join(work, ".gitignore"), ".bin/\n");
     writeFileSync(lock, npmLockfile());
     git("add", ".");
     git("commit", "-qm", "before");
@@ -630,7 +630,7 @@ describe("a single app, a repo with no workspace", () => {
         else writeFileSync(file, text);
       }
     };
-    put({ "package.json": "{}", ".gitignore": ".bin/\n", [lockfile]: before });
+    put({ "package.json": "{}", [lockfile]: before });
     if (lockfile === "pnpm-lock.yaml") put({ "pnpm-workspace.yaml": "onlyBuiltDependencies:\n  - sharp\n" });
     git("add", ".");
     git("commit", "-qm", "before");
@@ -639,20 +639,21 @@ describe("a single app, a repo with no workspace", () => {
       git("add", ".");
       git("commit", "-qm", `commit ${i + 1}`);
     });
-    const bin = path.join(work, ".bin");
-    mkdirSync(bin);
+    // Outside the repository: no program is taken from inside it.
+    const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
+    made.push(bin);
     for (const tool of ["pnpm", "npm"]) {
       writeFileSync(path.join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${path.join(bin, "calls")}"\n`);
       chmodSync(path.join(bin, tool), 0o755);
     }
-    const run = (command) =>
+    const run = (command, ...ahead) =>
       spawnSync(process.execPath, [SCRIPT, command], {
         cwd: work,
         encoding: "utf8",
-        env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+        env: { ...process.env, PATH: [...ahead, bin, process.env.PATH].join(path.delimiter) },
       });
     const calls = () => (existsSync(path.join(bin, "calls")) ? readFileSync(path.join(bin, "calls"), "utf8").trim() : "");
-    return { put, run, calls, lock: () => readFileSync(path.join(work, lockfile), "utf8") };
+    return { work, put, run, calls, lock: () => readFileSync(path.join(work, lockfile), "utf8") };
   }
 
   it("reports its one devDependency as Loupe's own, uncommitted or committed, under pnpm and npm", () => {
@@ -688,6 +689,22 @@ describe("a single app, a repo with no workspace", () => {
     assert.equal(calls(), "pnpm install --frozen-lockfile");
   });
 
+  // A `.` ahead in PATH finds the repository's own program by a bare name, as Windows does by itself.
+  it("puts the lockfile back with the pnpm outside the repository, not the one it holds", { skip: process.platform === "win32" }, () => {
+    const { work, put, run, calls, lock } = repo("pnpm-lock.yaml", pnpmText("5.9.3"), {
+      "pnpm-lock.yaml": pnpmText("6.0.3", LOUPE),
+      "loupe/loupe.ledger.json": LEDGER_TEXT,
+    });
+    put({ "pnpm-lock.yaml": pnpmText("6.0.3"), "loupe/loupe.ledger.json": null });
+    writeFileSync(path.join(work, "pnpm"), "#!/bin/sh\ntouch ran\n");
+    chmodSync(path.join(work, "pnpm"), 0o755);
+    const out = run("restore", ".");
+    assert.equal(existsSync(path.join(work, "ran")), false);
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(lock(), pnpmText("5.9.3"));
+    assert.equal(calls(), "pnpm install --frozen-lockfile");
+  });
+
   it("has nothing to put back under npm once the devDependency is out, for a folder is no package npm could leave", () => {
     const { put, run, calls, lock } = repo("package-lock.json", npmText(), {
       "package-lock.json": npmInstalled,
@@ -718,8 +735,9 @@ describe("lockfile restore", () => {
   const work = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-lockfile-")));
   after(() => rmSync(work, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", args, { cwd: work, encoding: "utf8" }).trim();
-  const bin = path.join(work, ".bin");
-  mkdirSync(bin);
+  // Outside the repository: no program is taken from inside it.
+  const bin = mkdtempSync(path.join(tmpdir(), "loupe-bin-"));
+  after(() => rmSync(bin, { recursive: true, force: true }));
   const fakePnpm = (exitCode) => {
     writeFileSync(path.join(bin, "pnpm"), `#!/bin/sh\necho "pnpm $*" >> "${path.join(bin, "calls")}"\nexit ${exitCode}\n`);
     chmodSync(path.join(bin, "pnpm"), 0o755);

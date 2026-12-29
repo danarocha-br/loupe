@@ -12,6 +12,7 @@ import { detectPackageManager, repoRootOrHere } from "../compat/repo.js";
 import { linksOut, setupFiles } from "../compat/setup.js";
 import { NOTHING_WRITTEN, openGuard } from "../dirty-tree.js";
 import { git } from "../git.js";
+import { type Launch, launch } from "../program.js";
 import {
   asRecorded,
   formatTooNew,
@@ -403,7 +404,7 @@ function execute(root: string, plan: Plan, packageManager: PackageManager | null
       // The words name the plain install; what runs is the one that may rewrite the lockfile.
       const install = installText(packageManager);
       io.out(`Running ${install}, which updates the lockfile…`);
-      const status = io.install ? io.install(root, json) : runInstall(packageManager.install({ rewritesLockfile: true }), root, json);
+      const status = io.install ? io.install(root, json) : runInstall(packageManager.install({ rewritesLockfile: true }), root, json, io.err);
       found.install = status;
       if (status !== 0) {
         installFailed = true;
@@ -450,10 +451,18 @@ function pruneEmptyDirs(dir: string): boolean {
 }
 
 /** Runs the Package manager's install and returns its exit status. */
-function runInstall(command: Command, root: string, json: boolean): number {
+function runInstall(command: Command, root: string, json: boolean, err: RemoveIo["err"]): number {
   // With `--json`, standard output is the Result's alone: the install's lines go to standard error, and it reads nothing.
   const stdio: StdioOptions = json ? ["ignore", 2, "inherit"] : "inherit";
   const [program = "", ...args] = command.argv;
-  const result = spawnSync(program, args, { cwd: path.join(root, command.cwd), stdio });
+  let run: Launch;
+  try {
+    run = launch(program, args, path.join(root, command.cwd));
+  } catch (error) {
+    err((error as Error).message);
+    return 1;
+  }
+  const result = spawnSync(run.file, run.args, { ...run.options, stdio });
+  if (result.error) err(result.error.message);
   return result.status ?? 1;
 }
