@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { removeScratch } from "../../../packages/loupe/test/any-system.mjs";
+import { removeScratch, withoutPath } from "../../../packages/loupe/test/any-system.mjs";
 import { realProgram, standIn } from "../../../packages/loupe/test/stand-in.mjs";
 import { childEnv, launch } from "../scripts/program.mjs";
 
@@ -105,11 +105,8 @@ const leaving = (file) => `require("node:fs").writeFileSync(${JSON.stringify(fil
 const recording = (tool, calls) =>
   `require("node:fs").appendFileSync(${JSON.stringify(calls)}, [${JSON.stringify(tool)}, ...process.argv.slice(2)].join(" ") + "\\n");\n`;
 
-/** This process's environment with `folders` first in PATH, under that one name: Windows writes it `Path`. */
-function ahead(...folders) {
-  const rest = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== "PATH"));
-  return { ...rest, PATH: [...folders, process.env.PATH].join(path.delimiter) };
-}
+/** This process's environment with `folders` first in PATH. */
+const ahead = (...folders) => ({ ...withoutPath(process.env), PATH: [...folders, process.env.PATH].join(path.delimiter) });
 
 // A `.` ahead in PATH finds a repository's own program by a bare name, as Windows does by itself.
 describe("a program the repository holds", () => {
@@ -165,6 +162,7 @@ describe("a program the repository holds", () => {
     assert.equal(existsSync(path.join(top, "ran")), false);
     assert.match(readFileSync(calls, "utf8"), /^pnpm add --ignore-scripts /);
   });
+
   it("is not the git the scripts run", () => {
     const { run, ran } = trap();
     const out = run(".", "lockfile.mjs", "report");

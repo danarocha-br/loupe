@@ -29,7 +29,7 @@ function write(rel, text) {
 }
 
 /** Runs `tool` in `cwd`, by `launch`: npm and pnpm are batch files on Windows, which Node starts only through cmd.exe. */
-function tooling(tool, args, cwd, env = process.env) {
+function runTool(tool, args, cwd, env = process.env) {
   const run = launch(tool, args, cwd, { env });
   return spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" });
 }
@@ -52,7 +52,7 @@ function release() {
   );
   // Packed one folder up, named from here: cmd.exe is given no argument with a `\` in it.
   const env = { ...process.env, npm_config_cache: path.join(top, "pack-cache") };
-  const made = tooling("npm", ["pack", "--json", "--pack-destination", ".."], path.join(top, "release"), env);
+  const made = runTool("npm", ["pack", "--json", "--pack-destination", ".."], path.join(top, "release"), env);
   assert.equal(made.status, 0, made.stderr);
   return path.join(top, JSON.parse(made.stdout)[0].filename.replace("@", "").replace("/", "-"));
 }
@@ -103,11 +103,11 @@ function hostile(name, files) {
   const root = path.join(top, name, "repo");
   // A real program, as a script shell must be on Windows. It hands the script it is given on to the system's shell.
   const passOn = `const run = require("node:child_process").spawnSync(process.argv.at(-1), { shell: true, stdio: "inherit" });\n`;
-  const shell = posix(standIn(root, "shell", `${recording(log, "shell")}${passOn}process.exit(run.status ?? 1);\n`, { program: true }));
+  const shell = posix(standIn(root, "shell", `${recording(log, "shell")}${passOn}process.exit(run.status ?? 1);\n`, { exe: true }));
   const hook = posix(write(`${name}/repo/hook.cjs`, recording(log, "hook")));
   for (const bin of BINS) {
     // `sh` too: Windows looks for no batch file where a program is started by that bare name.
-    standIn(path.join(root, "node_modules/.bin"), bin, recording(log, `node_modules/.bin/${bin}`), { program: bin === "sh" });
+    standIn(path.join(root, "node_modules/.bin"), bin, recording(log, `node_modules/.bin/${bin}`), { exe: bin === "sh" });
   }
   const other = "http://127.0.0.1:1/";
   write(`${name}/repo/.npmrc`, `registry=${other}\nscript-shell=${shell}\nnode-options=--require=${hook}\n`);
@@ -122,9 +122,9 @@ const pnpmFiles = ({ other, shell, hook, log }) => ({
 });
 
 /**
- * The environment of a designer whose own `.npmrc` names the registry here, in folders of `name`'s own. Not the
- * environment: that outranks a project's `.npmrc`, so the checkout's could never win. So nothing set for npm or pnpm
- * comes in from whatever runs these tests.
+ * The environment of a designer whose own `.npmrc` names the registry here, in folders of `name`'s own. No variable
+ * names it: one outranks a project's `.npmrc`, so the checkout's could never win. So nothing set for npm or pnpm comes
+ * in from whatever runs these tests.
  */
 function designer(name, extra) {
   const own = (file) => path.join(top, name, "own", file);
@@ -230,8 +230,8 @@ describe("fetching a release from a checkout that configures its own", () => {
   }
 });
 
-// A trap that couldn't start on this system would read as one nothing set off, so each is set off here: by the tool run
-// in the checkout itself, which is what the runner keeps from happening.
+// A trap that couldn't start on this system would read as one nothing set off, so each is set off here: the checkout's
+// by the tool run in it, which is what the runner keeps from happening, and the release's by installing it.
 describe("what that checkout plants", () => {
   for (const tool of ["pnpm", "npm"]) {
     it(`runs where ${tool} is run in the checkout`, () => {
@@ -242,8 +242,8 @@ describe("what that checkout plants", () => {
         ...(tool === "pnpm" ? pnpmFiles(checkout) : {}),
       }));
       const env = designer(name);
-      const outputs = [tooling(tool, ["run", "probe"], root, env)];
-      if (tool === "pnpm") outputs.push(tooling(tool, ["install", "--no-frozen-lockfile"], root, env));
+      const outputs = [runTool(tool, ["run", "probe"], root, env)];
+      if (tool === "pnpm") outputs.push(runTool(tool, ["install", "--no-frozen-lockfile"], root, env));
       const ran = existsSync(log) ? readFileSync(log, "utf8").split("\n") : [];
       const traps = ["shell", "hook", ...BINS.map((bin) => `node_modules/.bin/${bin}`), ...(tool === "pnpm" ? ["pnpmfile"] : [])];
       assert.deepEqual(traps.filter((trap) => !ran.includes(trap)), [], outputs.map((out) => `${out.stdout}${out.stderr}`).join("\n"));
@@ -253,7 +253,7 @@ describe("what that checkout plants", () => {
   it("includes a release whose install script records that it ran", () => {
     const dir = path.dirname(write("sprung-release/repo/package.json", "{}\n"));
     const env = designer("sprung-release");
-    const out = tooling("npm", ["install", posix(path.relative(dir, tarball)), "--no-audit", "--no-fund"], dir, env);
+    const out = runTool("npm", ["install", posix(path.relative(dir, tarball)), "--no-audit", "--no-fund"], dir, env);
     assert.equal(out.status, 0, out.stderr);
     assert.equal(existsSync(path.join(env.HOME, "postinstall-ran")), true);
   });

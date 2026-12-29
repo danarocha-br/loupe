@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cli, git as fixtureGit, installedRepo } from "./compat/repo.fixture.js";
 import { git } from "./git.js";
-import { removeScratch, windows as onWindows } from "../test/any-system.mjs";
+import { removeScratch, windows as onWindows, withoutPath } from "../test/any-system.mjs";
 import { standIn } from "../test/stand-in.mjs";
 import { childEnv, launch, type Launch } from "./program.js";
 
@@ -47,8 +47,7 @@ const fileName = (name: string) => (!onWindows ? name : name === "git" ? "git.ex
 /** What `launch` is given to find programs in `folders`, by this system's own rules. */
 function here(...folders: string[]): { env: NodeJS.ProcessEnv; platform: NodeJS.Platform } {
   if (!onWindows) return { env: { PATH: folders.join(":") }, platform: "linux" };
-  const rest = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== "PATH"));
-  return { env: { ...rest, Path: folders.join(";") }, platform: "win32" };
+  return { env: { ...withoutPath(process.env), Path: folders.join(";") }, platform: "win32" };
 }
 
 /** The program `launch` chose: a batch file is handed to cmd.exe, whose last argument names it. */
@@ -289,7 +288,8 @@ describe("a program the repository holds", () => {
     if (onWindows) program(repo, "loupe-planted-tool.cmd", "@echo planted\r\n");
     else program(repo, "loupe-planted-tool", "#!/bin/sh\necho planted\n");
     const code = `try { process.stdout.write(require("node:child_process").execSync("loupe-planted-tool", { stdio: "pipe" })) } catch { process.stdout.write("none") }`;
-    const given = { PATH: [".", "bin"].join(path.delimiter), SystemRoot: process.env.SystemRoot };
+    // ComSpec too, or Node on Windows looks for cmd.exe in that PATH, finds none, and nothing is put to the test.
+    const given = { PATH: [".", "bin"].join(path.delimiter), SystemRoot: process.env.SystemRoot, ComSpec: process.env.ComSpec };
     const output = (env: NodeJS.ProcessEnv) => spawnSync(process.execPath, ["-e", code], { cwd: repo, env, encoding: "utf8" }).stdout.trim();
     expect([output(given), output(childEnv(given))]).toEqual(["planted", "none"]);
   });

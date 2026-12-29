@@ -15,6 +15,9 @@ export const unsealable = windows || process.getuid?.() === 0;
  */
 export const removeScratch = (dir) => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 
+/** `env` with no PATH, under any name it goes by: Windows writes it `Path`, and takes only one of two. */
+export const withoutPath = (env) => Object.fromEntries(Object.entries(env).filter(([key]) => key.toUpperCase() !== "PATH"));
+
 /** `file` written with `/`, as Loupe prints a path and records it. */
 export const posix = (file) => file.split(path.sep).join("/");
 
