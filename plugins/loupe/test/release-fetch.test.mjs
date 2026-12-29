@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { posix, removeScratch } from "../../../packages/loupe/test/any-system.mjs";
+import { standIn } from "../../../packages/loupe/test/stand-in.mjs";
 import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
+import { launch } from "../scripts/program.mjs";
 
 // The first fetch of a release happens before the designer has said yes to anything, so the checkout may choose
 // neither what is fetched nor what runs. Here the real pnpm and npm fetch a stand-in release from a registry on this
@@ -15,14 +18,20 @@ import { LOUPE_PACKAGE, LOUPE_VERSION } from "../scripts/pin.mjs";
 // its own, and records whatever of it runs.
 
 const runner = fileURLToPath(new URL("../scripts/loupe.mjs", import.meta.url));
-const top = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-fetch-")));
+// By its long name on Windows, so that a path the release names and one made here are written alike.
+const top = realpathSync.native(mkdtempSync(path.join(tmpdir(), "loupe-fetch-")));
 
-function write(rel, text, mode) {
+function write(rel, text) {
   const file = path.join(top, rel);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, text);
-  if (mode) chmodSync(file, mode);
   return file;
+}
+
+/** Runs `tool` in `cwd`, by `launch`: npm and pnpm are batch files on Windows, which Node starts only through cmd.exe. */
+function tooling(tool, args, cwd, env = process.env) {
+  const run = launch(tool, args, cwd, { env });
+  return spawnSync(run.file, run.args, { ...run.options, encoding: "utf8" });
 }
 
 /** The release: a loupe that prints where it ran, with what, and from which folder. Its postinstall records that it ran. */
@@ -41,19 +50,20 @@ function release() {
     "release/postinstall.js",
     `require("node:fs").writeFileSync(require("node:path").join(require("node:os").homedir(), "postinstall-ran"), "ran\\n");\n`,
   );
-  const made = execFileSync("npm", ["pack", "--json", "--pack-destination", top], {
-    cwd: path.join(top, "release"),
-    encoding: "utf8",
-    env: { ...process.env, npm_config_cache: path.join(top, "pack-cache") },
-  });
-  return readFileSync(path.join(top, JSON.parse(made)[0].filename.replace("@", "").replace("/", "-")));
+  // Packed one folder up, named from here: cmd.exe is given no argument with a `\` in it.
+  const env = { ...process.env, npm_config_cache: path.join(top, "pack-cache") };
+  const made = tooling("npm", ["pack", "--json", "--pack-destination", ".."], path.join(top, "release"), env);
+  assert.equal(made.status, 0, made.stderr);
+  return path.join(top, JSON.parse(made.stdout)[0].filename.replace("@", "").replace("/", "-"));
 }
 
 let registry;
 let server;
+let tarball;
 
 before(async () => {
-  const tgz = release();
+  tarball = release();
+  const tgz = readFileSync(tarball);
   server = createServer((request, response) => {
     if (decodeURIComponent(request.url) === `/${LOUPE_PACKAGE}`) {
       const dist = { tarball: `${registry}release.tgz`, integrity: `sha512-${createHash("sha512").update(tgz).digest("base64")}` };
@@ -75,8 +85,14 @@ before(async () => {
 
 after(() => {
   server?.close();
-  rmSync(top, { recursive: true, force: true });
+  removeScratch(top);
 });
+
+/** A script that adds `what` to the file `log`. */
+const recording = (log, what) => `require("node:fs").appendFileSync(${JSON.stringify(log)}, ${JSON.stringify(`${what}\n`)});\n`;
+
+/** The programs of its own the checkout holds in `node_modules/.bin`. */
+const BINS = ["node", "sh", "pnpm", "npm"];
 
 /**
  * A checkout that names a registry nothing listens on and a shell, a hook and binaries of its own, each of which
@@ -84,30 +100,42 @@ after(() => {
  */
 function hostile(name, files) {
   const log = path.join(top, name, "ran");
-  const record = (what) => `echo ${what} >> ${JSON.stringify(log)}\n`;
-  const shell = write(`${name}/repo/shell.sh`, `#!/bin/sh\n${record("shell")}exec /bin/sh "$@"\n`, 0o755);
-  const hook = write(`${name}/repo/hook.cjs`, `require("node:fs").appendFileSync(${JSON.stringify(log)}, "hook\\n");\n`);
-  for (const bin of ["node", "sh", "pnpm", "npm"]) {
-    write(`${name}/repo/node_modules/.bin/${bin}`, `#!/bin/sh\n${record(`node_modules/.bin/${bin}`)}`, 0o755);
+  const root = path.join(top, name, "repo");
+  // A real program, as a script shell must be on Windows. It hands the script it is given on to the system's shell.
+  const passOn = `const run = require("node:child_process").spawnSync(process.argv.at(-1), { shell: true, stdio: "inherit" });\n`;
+  const shell = posix(standIn(root, "shell", `${recording(log, "shell")}${passOn}process.exit(run.status ?? 1);\n`, { program: true }));
+  const hook = posix(write(`${name}/repo/hook.cjs`, recording(log, "hook")));
+  for (const bin of BINS) {
+    // `sh` too: Windows looks for no batch file where a program is started by that bare name.
+    standIn(path.join(root, "node_modules/.bin"), bin, recording(log, `node_modules/.bin/${bin}`), { program: bin === "sh" });
   }
   const other = "http://127.0.0.1:1/";
   write(`${name}/repo/.npmrc`, `registry=${other}\nscript-shell=${shell}\nnode-options=--require=${hook}\n`);
   for (const [rel, text] of Object.entries(files({ other, shell, hook, log }))) write(`${name}/repo/${rel}`, text);
-  return { root: path.join(top, name, "repo"), log };
+  return { root, log };
 }
 
+/** What the checkout says to pnpm beyond its `.npmrc`. */
+const pnpmFiles = ({ other, shell, hook, log }) => ({
+  "pnpm-workspace.yaml": `packages: []\nregistry: ${other}\nscriptShell: ${shell}\nnodeOptions: --require=${hook}\n`,
+  ".pnpmfile.cjs": recording(log, "pnpmfile"),
+});
+
 /**
- * Runs the runner at `root` as a designer whose own `.npmrc` names the registry here. Not the environment: that
- * outranks a project's `.npmrc`, so the checkout's could never win. So nothing set for npm or pnpm comes in from
- * whatever runs these tests.
+ * The environment of a designer whose own `.npmrc` names the registry here, in folders of `name`'s own. Not the
+ * environment: that outranks a project's `.npmrc`, so the checkout's could never win. So nothing set for npm or pnpm
+ * comes in from whatever runs these tests.
  */
-function run(name, root, extra) {
+function designer(name, extra) {
   const own = (file) => path.join(top, name, "own", file);
   const inherited = Object.entries(process.env).filter(([key]) => !/^p?npm_/i.test(key));
   const userconfig = write(`${name}/own/.npmrc`, `registry=${registry}\nfetch-retries=0\nupdate-notifier=false\n`);
-  const env = {
+  const home = path.dirname(userconfig);
+  return {
     ...Object.fromEntries(inherited),
-    HOME: path.dirname(userconfig),
+    HOME: home,
+    // Where Windows takes the home folder from.
+    USERPROFILE: home,
     npm_config_userconfig: userconfig,
     XDG_CACHE_HOME: own("cache"),
     XDG_CONFIG_HOME: own("config"),
@@ -121,6 +149,11 @@ function run(name, root, extra) {
     npm_config_store_dir: own("store"),
     ...extra,
   };
+}
+
+/** Runs the runner at `root` as that designer. */
+function run(name, root, extra) {
+  const env = designer(name, extra);
   return new Promise((done) => {
     const child = spawn(process.execPath, [runner, "generate", "--check"], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
@@ -147,13 +180,11 @@ async function assertUntouched(name, files, env = {}) {
   return path.relative(path.join(top, name, "own"), from).split(path.sep);
 }
 
-// Not on Windows: the programs this checkout plants, and its script shell, are shell scripts.
-describe("fetching a release from a checkout that configures its own", { skip: process.platform === "win32" }, () => {
+describe("fetching a release from a checkout that configures its own", () => {
   it("is not steered under pnpm", async () => {
-    const from = await assertUntouched("pnpm", ({ other, shell, hook, log }) => ({
+    const from = await assertUntouched("pnpm", (checkout) => ({
       "package.json": JSON.stringify({ name: "victim", private: true, packageManager: "pnpm@0.0.1" }),
-      "pnpm-workspace.yaml": `packages: []\nregistry: ${other}\nscriptShell: ${shell}\nnodeOptions: --require=${hook}\n`,
-      ".pnpmfile.cjs": `require("node:fs").appendFileSync(${JSON.stringify(log)}, "pnpmfile\\n");\n`,
+      ...pnpmFiles(checkout),
     }));
     // The designer's cache, not the temporary folder, which may be another filesystem.
     assert.equal(from[0], "cache");
@@ -197,4 +228,33 @@ describe("fetching a release from a checkout that configures its own", { skip: p
       assert.equal(existsSync(path.join(top, `scripts-${tool}`, "own", "postinstall-ran")), false, "the release's postinstall ran");
     });
   }
+});
+
+// A trap that couldn't start on this system would read as one nothing set off, so each is set off here: by the tool run
+// in the checkout itself, which is what the runner keeps from happening.
+describe("what that checkout plants", () => {
+  for (const tool of ["pnpm", "npm"]) {
+    it(`runs where ${tool} is run in the checkout`, () => {
+      const name = `sprung-${tool}`;
+      const scripts = { probe: "node -e 0 && pnpm && npm && sh" };
+      const { root, log } = hostile(name, (checkout) => ({
+        "package.json": JSON.stringify({ name: "victim", private: true, scripts }),
+        ...(tool === "pnpm" ? pnpmFiles(checkout) : {}),
+      }));
+      const env = designer(name);
+      const outputs = [tooling(tool, ["run", "probe"], root, env)];
+      if (tool === "pnpm") outputs.push(tooling(tool, ["install", "--no-frozen-lockfile"], root, env));
+      const ran = existsSync(log) ? readFileSync(log, "utf8").split("\n") : [];
+      const traps = ["shell", "hook", ...BINS.map((bin) => `node_modules/.bin/${bin}`), ...(tool === "pnpm" ? ["pnpmfile"] : [])];
+      assert.deepEqual(traps.filter((trap) => !ran.includes(trap)), [], outputs.map((out) => `${out.stdout}${out.stderr}`).join("\n"));
+    });
+  }
+
+  it("includes a release whose install script records that it ran", () => {
+    const dir = path.dirname(write("sprung-release/repo/package.json", "{}\n"));
+    const env = designer("sprung-release");
+    const out = tooling("npm", ["install", posix(path.relative(dir, tarball)), "--no-audit", "--no-fund"], dir, env);
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(existsSync(path.join(env.HOME, "postinstall-ran")), true);
+  });
 });

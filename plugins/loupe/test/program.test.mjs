@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { execFileSync, execSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { removeScratch } from "../../../packages/loupe/test/any-system.mjs";
+import { realProgram, standIn } from "../../../packages/loupe/test/stand-in.mjs";
 import { childEnv, launch } from "../scripts/program.mjs";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
@@ -97,30 +98,53 @@ describe("the scripts", () => {
   });
 });
 
-// A `.` ahead in PATH finds a repository's own program by a bare name, as Windows does by itself. Not on Windows:
-// the programs planted and the stand-ins are shell scripts.
-describe("a program the repository holds", { skip: process.platform === "win32" }, () => {
+/** A script that leaves the file `file`. */
+const leaving = (file) => `require("node:fs").writeFileSync(${JSON.stringify(file)}, "");\n`;
+
+/** A script that adds `tool` and its arguments to `calls`. */
+const recording = (tool, calls) =>
+  `require("node:fs").appendFileSync(${JSON.stringify(calls)}, [${JSON.stringify(tool)}, ...process.argv.slice(2)].join(" ") + "\\n");\n`;
+
+/** This process's environment with `folders` first in PATH, under that one name: Windows writes it `Path`. */
+function ahead(...folders) {
+  const rest = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== "PATH"));
+  return { ...rest, PATH: [...folders, process.env.PATH].join(path.delimiter) };
+}
+
+// A `.` ahead in PATH finds a repository's own program by a bare name, as Windows does by itself.
+describe("a program the repository holds", () => {
   /** A committed repository holding a `git`, `npm` and `pnpm` that each leave `ran`, with stand-ins outside it. */
   function trap() {
     const top = scratch();
     const repo = path.join(top, "repo");
     const tools = path.join(top, "tools");
     const calls = path.join(top, "calls");
+    const ran = path.join(top, "ran");
     mkdirSync(repo);
-    const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: repo });
+    // By its full path: run by its name here, Windows would take the one planted below.
+    const real = realProgram("git");
+    const git = (...args) => execFileSync(real, ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: repo });
     git("init", "-q");
     writeFileSync(path.join(repo, "package.json"), "{}\n");
     writeFileSync(path.join(repo, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nimporters:\n  .: {}\n");
-    for (const name of ["git", "npm", "pnpm"]) program(repo, name, `#!/bin/sh\ntouch "${path.join(top, "ran")}"\n`);
+    for (const name of ["git", "npm", "pnpm"]) standIn(repo, name, leaving(ran));
     git("add", ".");
     git("commit", "-qm", "a repository");
-    for (const name of ["npm", "pnpm"]) program(tools, name, `#!/bin/sh\necho "${name} $*" >> "${calls}"\n`);
-    /** Runs a script in the repository, with `ahead` first in PATH and the stand-ins next. */
-    const run = (ahead, script, ...args) => {
-      const env = { ...process.env, PATH: `${ahead}:${tools}:${process.env.PATH}`, XDG_CACHE_HOME: path.join(top, "cache") };
+    for (const name of ["npm", "pnpm"]) standIn(tools, name, recording(name, calls));
+    // Each does run where a shell there takes it by its name, or the tests would prove nothing.
+    const env = ahead(".");
+    delete env.NoDefaultCurrentDirectoryInExePath;
+    for (const name of ["git", "npm", "pnpm"]) {
+      execSync(`${name} --version`, { cwd: repo, env, stdio: "ignore" });
+      assert.ok(existsSync(ran), `the planted ${name} doesn't run`);
+      rmSync(ran);
+    }
+    /** Runs a script in the repository, with `first` first in PATH and the stand-ins next. */
+    const run = (first, script, ...args) => {
+      const env = { ...ahead(first, tools), XDG_CACHE_HOME: path.join(top, "cache") };
       return spawnSync(process.execPath, [path.join(SCRIPTS, script), ...args], { cwd: repo, encoding: "utf8", env });
     };
-    return { repo, run, ran: () => existsSync(path.join(top, "ran")), calls: () => (existsSync(calls) ? readFileSync(calls, "utf8") : "") };
+    return { repo, run, ran: () => existsSync(ran), calls: () => (existsSync(calls) ? readFileSync(calls, "utf8") : "") };
   }
 
   it("is not the package manager that fetches for a copy of a workspace with no .git, started in an app", () => {
@@ -134,14 +158,13 @@ describe("a program the repository holds", { skip: process.platform === "win32" 
     writeFileSync(path.join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
     writeFileSync(path.join(app, "package.json"), "{}\n");
     const bin = path.join(root, "node_modules/.bin");
-    program(bin, "pnpm", `#!/bin/sh\ntouch "${path.join(top, "ran")}"\n`);
-    program(tools, "pnpm", `#!/bin/sh\necho "pnpm $*" >> "${calls}"\n`);
-    const env = { ...process.env, PATH: `${bin}:${tools}:${process.env.PATH}`, XDG_CACHE_HOME: path.join(top, "cache") };
+    standIn(bin, "pnpm", leaving(path.join(top, "ran")));
+    standIn(tools, "pnpm", recording("pnpm", calls));
+    const env = { ...ahead(bin, tools), XDG_CACHE_HOME: path.join(top, "cache") };
     spawnSync(process.execPath, [path.join(SCRIPTS, "loupe.mjs"), "check"], { cwd: app, encoding: "utf8", env });
     assert.equal(existsSync(path.join(top, "ran")), false);
     assert.match(readFileSync(calls, "utf8"), /^pnpm add --ignore-scripts /);
   });
-
   it("is not the git the scripts run", () => {
     const { run, ran } = trap();
     const out = run(".", "lockfile.mjs", "report");
