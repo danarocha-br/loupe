@@ -37,23 +37,35 @@ Loupe 0.x supports one setup, the one it was proven on:
 > a workspace package with its source (shadcn on Base UI; an app's own
 > components are not tested yet).
 
-**Windows is not supported yet.** 0.2.3 is the first release that can run npm
-and pnpm there, and neither the install, `/loupe:install`, nor `remove` has been
-tried on Windows from start to finish since. The check the install starts with
-doesn't grade the operating system, so nothing else says so. Loupe 0.2.2's
-command, run directly rather than through the plugin, was tried on a single app
-under npm and under pnpm:
+**Windows is not listed as supported yet.** Loupe 0.2.3 has passed a scripted
+trial on GitHub's `windows-latest` runner (Windows Server 2025). Claude Code
+wasn't run there: a script followed `/loupe:install`, `/loupe:upgrade` and
+`/loupe:remove`, ran the plugin's own scripts and answered yes where they ask.
+The check the install starts with doesn't grade the operating system, so it
+won't tell you any of this.
 
-- `init`, `doctor`, `next dev` and `next build` worked.
-- `remove` restored the app's code, then failed to run npm or pnpm: Loupe's
-  dependencies stayed in `package.json` and the lockfile, and so did
-  `loupe/loupe.ledger.json`. 0.2.3 starts them.
-- With Git's default line endings, 0.2.2 fails in a fresh clone of an installed
-  app: `doctor`, `generate` and `init` take generated files for hand edits, and
-  `remove` leaves most of them, with every line of `app/layout.tsx` changed.
-  0.2.3 fixes this.
+The trial used new apps made with `create-next-app` and `shadcn init` (Next.js
+16.5.3, on their own components), Node 22 and Git's default line endings, under
+npm and pnpm, from PowerShell and Git Bash, with spaces in folder names, the
+user's folder included:
 
-A workspace and the Toolbar in a Windows browser haven't been tried.
+- The install, `doctor`, `next build` and `next dev` worked. The Toolbar opened
+  in Chrome, a component could be selected and changed, and `loupe locate` found
+  the change's call site.
+- In a fresh clone, `doctor` and `generate --check` found nothing changed.
+- An app on 0.2.2 upgraded to 0.2.3.
+- After removal, `package.json`, the lockfile and the app's code matched the
+  commit from before the install. pnpm's `minimumReleaseAgeExclude` entry for a
+  release less than a day old stays, as on macOS, and `/loupe:remove` tells you
+  about it.
+
+A pnpm workspace made from shadcn's monorepo template passed the same steps,
+except the upgrade, which wasn't tried. Claude Code running the plugin, a
+desktop edition of Windows and an npm workspace haven't been tried.
+
+If your app is still on 0.2.2, upgrade it: on Windows 0.2.2 can't run npm or
+pnpm, so `remove` stops before the end, and in a fresh clone it takes its
+generated files for hand edits.
 
 The install starts with a compatibility check that grades each part of your
 repo as one of three results:
