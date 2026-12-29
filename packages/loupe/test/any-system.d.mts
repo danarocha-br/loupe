@@ -6,6 +6,9 @@ export const unsealable: boolean;
 /** Removes a test's scratch folder, trying again while Windows still holds a program that ran from it. */
 export function removeScratch(dir: string): void;
 
+/** `env` with no PATH, under any name it goes by. */
+export function withoutPath(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+
 /** `file` written with `/`, as Loupe prints a path and records it. */
 export function posix(file: string): string;
 

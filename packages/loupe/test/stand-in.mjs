@@ -31,9 +31,10 @@ export function gitStandIn(dir, before) {
 /**
  * Makes `dir/name` run `source`, a CommonJS script whose arguments are `process.argv.slice(2)`, and returns the file.
  * On Windows `git` is a `.exe`, since Loupe takes git only as a program of its own, never a batch file, and so is
- * `node`, since Node starts no batch file by a bare name; anything else is a `.cmd`, as npm and pnpm are.
+ * `node`, since Node starts no batch file by a bare name; anything else is a `.cmd`, as npm and pnpm are, unless
+ * `exe` asks for one: for a name that is only ever started as one, such as a script shell.
  */
-export function standIn(dir, name, source) {
+export function standIn(dir, name, source, { exe = false } = {}) {
   mkdirSync(dir, { recursive: true });
   const script = path.join(dir, `${name}.stand-in.cjs`);
   writeFileSync(script, source);
@@ -43,7 +44,7 @@ export function standIn(dir, name, source) {
     chmodSync(file, 0o755);
     return file;
   }
-  if (name === "git" || name === "node") {
+  if (exe || name === "git" || name === "node") {
     const file = path.join(dir, `${name}.exe`);
     copyFileSync(launcher(), file);
     writeFileSync(path.join(dir, `${name}.stand-in.txt`), `${process.execPath}\n${script}\n`);
