@@ -323,6 +323,52 @@ describe("loupe generate on the fixture", () => {
     expect(generate(root, [], true).changes).toEqual([]);
   });
 
+  // What Git for Windows checks out by default (`core.autocrlf=true`): every text file, the generated ones too.
+  it("finds nothing to change in a checkout whose line endings are CRLF", () => {
+    const root = fixtureRepo();
+    // What an extractor could carry over from the source, line endings and all: a doc comment and a type over lines.
+    writeFileSync(
+      path.join(root, "fixture/design-system/components/ui/notice.tsx"),
+      [
+        "/**",
+        " * A notice,",
+        " * over two lines.",
+        " */",
+        "export function Notice({",
+        '  tone = "calm",',
+        "}: {",
+        "  /**",
+        "   * How loud it is,",
+        "   * over two lines.",
+        "   */",
+        "  tone?:",
+        '    | "calm"',
+        '    | "loud";',
+        "  on?: (value: {",
+        "    first: string;",
+        "    second: number;",
+        "  }) => void;",
+        "}) {",
+        "  return <div data-tone={tone} />;",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    expect(generate(root, FIRST_RUN).ok).toBe(true);
+    for (const folder of ["fixture/app", "fixture/design-system"]) {
+      for (const entry of readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })) {
+        const file = path.join(entry.parentPath, entry.name);
+        if (!entry.isFile() || file.includes("node_modules")) continue;
+        // A checkout on Windows has these already.
+        writeFileSync(file, readFileSync(file, "utf8").replace(/\r?\n/g, "\r\n"));
+      }
+    }
+    const check = generate(root, [], true);
+    expect(check.refusals).toEqual([]);
+    expect(check.changes).toEqual([]);
+    expect(check.ok).toBe(true);
+  });
+
   it("is byte-identical from a second copy at another path", () => {
     const other = fixtureRepo();
     expect(generate(other, FIRST_RUN).ok).toBe(true);

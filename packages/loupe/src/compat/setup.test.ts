@@ -638,6 +638,17 @@ describe("the components folder", () => {
     ).toBe(`${ds}/src/components`);
   });
 
+  // On Windows, TypeScript threw here where it was given the config's path with `\\`.
+  it("reads the paths of a tsconfig with a syntax error, rather than failing on it", () => {
+    expect(
+      components({
+        ...moved("src/components/ui"),
+        [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } },
+        [`${ds}/tsconfig.json`]: '{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } ',
+      }),
+    ).toBe(`${ds}/src/components`);
+  });
+
   it("follows a paths entry for the alias itself, before any pattern", () => {
     const paths = (to: string) => ({ compilerOptions: { paths: { "@/components/ui": [to], "@/*": ["./*"] } } });
     const alias = { [`${ds}/components.json`]: { aliases: { ui: "@/components/ui" } } };

@@ -668,7 +668,8 @@ const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs",
  */
 function throughTsconfig(tsconfig: string, specifier: string): string[] {
   if (specifier === "" || isPathSpecifier(specifier) || !existsSync(tsconfig)) return [];
-  const json: unknown = ts.readConfigFile(tsconfig, ts.sys.readFile).config ?? {};
+  // With `/`: on a Windows path, TypeScript throws where it should report a syntax error in the file.
+  const json: unknown = ts.readConfigFile(toPosix(tsconfig), ts.sys.readFile).config ?? {};
   const { options } = ts.parseJsonConfigFileContent(json, CONFIG_HOST, dirname(tsconfig), undefined, tsconfig);
   const paths: Record<string, unknown> = options.paths ?? {};
   // `paths` are relative to `baseUrl`, else to the config that declares them, which `extends` may make another.

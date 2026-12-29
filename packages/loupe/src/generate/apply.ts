@@ -15,7 +15,7 @@ import {
 import path from "node:path";
 import { linksOnTheWay } from "../links.js";
 import { compare } from "../meta/sources.js";
-import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./header.js";
+import { formatVersionField, GENERATE_FORMAT_VERSION, lfOnly, readHeader } from "./header.js";
 
 /** Everything `generate` owns inside the Product layer. Other files there are left alone. */
 const OWNED_DIRS = ["adapters", "meta"];
@@ -63,7 +63,7 @@ export function diff(outDir: string, desired: ReadonlyMap<string, string>): Diff
     }
     const content = readFileSync(path.join(outDir, file), "utf8");
     const want = desired.get(file);
-    if (want === content) {
+    if (want === lfOnly(content)) {
       unchanged += 1;
       continue;
     }
