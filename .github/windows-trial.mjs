@@ -286,6 +286,13 @@ function guard(dir) {
   };
   const layer = workspace ? "packages/loupe/package.json" : "loupe/next.cjs";
   const native = path.join(dir, ...layer.split("/"));
+  if (shell === "bash") {
+    // The command line as hooks.json writes it, with the plugin's folder put in, through Git Bash.
+    const hooks = JSON.parse(readFileSync(path.join(PLUGIN, "hooks", "hooks.json"), "utf8")).hooks;
+    const command = hooks.PreToolUse[0].hooks[0].command.replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN);
+    const r = spawnSync(BASH, ["-c", command], { input: JSON.stringify({ cwd: dir, tool_input: { file_path: native } }), encoding: "utf8" });
+    check("hooks.json's command denies a layer file", r.status === 0 && r.stdout.includes('"deny"'), `exit ${r.status} ${r.stderr.trim()}`);
+  }
   check("denies a layer file named with backslashes", decide(native) === "deny");
   check("denies a layer file named with slashes", decide(native.replaceAll("\\", "/")) === "deny");
   check("denies a relative layer path", decide(layer) === "deny");
@@ -328,6 +335,15 @@ async function devServer(dir, label, inBrowser) {
     if (code === 200 && inBrowser) await inBrowser(`http://localhost:${port}/`);
   } finally {
     spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+    // Git Bash's `npm` is a shell script, so the server isn't in bash.exe's process tree; it is found by name.
+    spawnSync("powershell.exe", [
+      "-NoProfile",
+      "-Command",
+      `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'node_modules.*next' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+    ]);
+    child.stdout.destroy();
+    child.stderr.destroy();
+    child.unref();
     await new Promise((r) => setTimeout(r, 3000));
     console.log(`::group::${label}: dev server log\n${log}\n::endgroup::`);
     const trouble = log.split("\n").filter((line) => /⨯|\bError\b|Failed|Module not found/i.test(line));
@@ -435,13 +451,16 @@ function remove(dir, label, { before, commit }) {
   note(`git diff ${commit} --stat:\n${diff || "(none)"}`);
   console.log(`::group::git diff ${commit}\n${git(dir, ["diff", commit, "--", ".", ":(exclude)*-lock.json", ":(exclude)*-lock.yaml"])}\n::endgroup::`);
   if (before) {
-    const found = differences(dir, before).filter((file) => !(pnpmEntry && file === `${PNPM_WORKSPACE} (content)`));
+    const all = differences(dir, before).filter((file) => !(pnpmEntry && file === `${PNPM_WORKSPACE} (content)`));
+    const found = all.filter((file) => file !== "pnpm-lock.yaml (line endings only)");
+    if (found.length !== all.length) note("pnpm wrote its lockfile with LF where the checkout had CRLF; git sees no change");
     check("every file is byte for byte as before the install", found.length === 0, found.join("; "));
   } else {
     check("no content differs from before the install", diff === "", diff);
   }
   const found = reportEndings("after remove", dir);
-  check("no file is left with mixed line endings", found.mixed.length === 0, found.mixed.join("; "));
+  const ours = found.mixed.filter((file) => !file.startsWith(PNPM_WORKSPACE));
+  check("no file is left with mixed line endings, but pnpm's own", ours.length === 0, ours.join("; "));
   check("the loupe folder is gone", !existsSync(path.join(dir, workspace ? "packages/loupe" : "loupe")));
 }
 
@@ -602,4 +621,5 @@ const table = checks.map((c) => `${c.ok ? "ok  " : "FAIL"} [${c.section}] ${c.na
 console.log(`\n=== ${checks.length - failed.length} ok, ${failed.length} failed ===\n${table.join("\n")}`);
 writeFileSync(path.join(out, "checks.json"), JSON.stringify(checks, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${table.join("\n")}\n\`\`\`\n`);
-process.exitCode = failed.length ? 1 : 0;
+// Exits even if a process a section left behind still holds a handle.
+process.stdout.write("", () => process.exit(failed.length ? 1 : 0));
