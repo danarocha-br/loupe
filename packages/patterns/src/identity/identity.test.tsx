@@ -10,7 +10,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, cleanup, renderInSurface } from "../testing.fixture.js";
 import { expectPatternCss, styleRules } from "../css.fixture.js";
-import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, WORDS } from "../samples.js";
+import { GONE, IDENTITY, IDENTITY_LONG, NOT_GENERATED, TO_READ_PROPS, WORDS } from "../samples.js";
 import { Identity } from "./identity.js";
 import CSS from "./identity.css?inline";
 
@@ -94,7 +94,7 @@ describe("Identity", () => {
 
   it("says when its component isn't generated, with the command that would read it, and no mark of its own", () => {
     const screen = renderInSurface(
-      <Identity words={WORDS.inspector} identity={{ ...IDENTITY, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />,
+      <Identity words={WORDS.inspector} identity={{ ...IDENTITY, status: NOT_GENERATED, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate", toReadProps: TO_READ_PROPS } }} />,
     );
     const block = screen.getByTestId("not-generated");
     expect(block.textContent).toBe("Not generated yet Run npx loupe generate from the repo root to read its props.");
@@ -129,7 +129,7 @@ describe("Identity", () => {
   it("passes axe, at the Inspector and once gone", async () => {
     const screen = renderInSurface(
       <>
-        <Identity words={WORDS.inspector} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate" } }} />
+        <Identity words={WORDS.inspector} identity={{ ...IDENTITY, notGenerated: { tag: NOT_GENERATED, command: "npx loupe generate", toReadProps: TO_READ_PROPS } }} />
         <Identity words={WORDS.inspector} identity={GONE} />
       </>,
     );

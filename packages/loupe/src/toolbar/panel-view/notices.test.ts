@@ -2,10 +2,12 @@
 // draws each get their own, and every other kind or reason the warning.
 
 import { describe, expect, it } from "vitest";
+import { type PrintedCommand, REPO_ROOT } from "../../command-line.js";
 import type { LayerStatus } from "../../layer-status.js";
 import { layerNotice, noteGlyph, notGeneratedNotice, overridesOffNotice } from "./notices.js";
+import { commandTitle, toReadProps } from "./words.js";
 
-const COMMAND = "pnpm -C apps/app exec loupe generate";
+const COMMAND: PrintedCommand = { text: "pnpm -C apps/app exec loupe generate", from: REPO_ROOT };
 const INTACT: LayerStatus = { command: COMMAND, missing: false, format: null, stale: [], notGenerated: null };
 
 describe("a notice's glyph", () => {
@@ -24,6 +26,30 @@ describe("a notice's glyph", () => {
       ["not-generated", "warning"],
       ["overrides-off", "circle-slash"],
     ]);
+  });
+});
+
+describe("where to run the command", () => {
+  const AWAY: PrintedCommand = { text: "pnpm exec loupe generate", from: 'the app\'s folder "apps/a&b"' };
+
+  it("is the sentence's, and the command a notice shows holds nothing else", () => {
+    const notices = [
+      layerNotice({ ...INTACT, command: AWAY, missing: true }),
+      layerNotice({ ...INTACT, command: AWAY, format: { layer: 0, runtime: 1, newer: false } }),
+      layerNotice({ ...INTACT, command: AWAY, stale: [{ source: "ds/button.tsx", components: ["Button"], changed: ["ds/button.tsx"] }] }),
+      notGeneratedNotice(["MemberNote"], AWAY),
+    ];
+    for (const notice of notices) {
+      expect(notice?.command, notice?.kind).toBe(AWAY.text);
+      expect(notice?.body, notice?.kind).toContain(`from ${AWAY.from}`);
+      expect(notice?.body, notice?.kind).not.toContain(REPO_ROOT);
+    }
+    expect(toReadProps(AWAY)).toBe('from the app\'s folder "apps/a&b" to read its props.');
+  });
+
+  it("is added to a tooltip only where it isn't the repo root", () => {
+    expect(commandTitle(COMMAND)).toBe(COMMAND.text);
+    expect(commandTitle(AWAY)).toBe('pnpm exec loupe generate, from the app\'s folder "apps/a&b"');
   });
 });
 

@@ -25,7 +25,7 @@ vi.mock("../layer-status.js", async (original) => ({
   ...(await original<typeof import("../layer-status.js")>()),
   readLayerStatus: () => {
     work.layerReads += 1;
-    return { command: "loupe generate", missing: false };
+    return { command: { text: "loupe generate", from: "the repo root" }, missing: false };
   },
 }));
 vi.mock("node:child_process", () => ({

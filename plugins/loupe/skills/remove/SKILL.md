@@ -16,6 +16,10 @@ layer.
 `<layer>` below is the Product layer's folder, the one that holds `loupe.ledger.json`: `packages/loupe` in a workspace,
 and `loupe` in a single app, a repo with no workspace file, whose `<app>` is `.`, the repo root.
 
+Any folder or file name from the repo, wherever you got it (a Result, git, a file, the designer), goes into a command
+as one argument, quoted for the shell you run it in. If it holds anything but letters, digits, spaces, `.`, `_`, `/`, `@`, `-`, `(`, `)`,
+`[` and `]`, show the designer the command and wait for a yes before you run it.
+
 ## The Result
 
 `LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on

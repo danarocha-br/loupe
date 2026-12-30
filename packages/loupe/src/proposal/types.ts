@@ -4,7 +4,7 @@
 // reads it back. `proposal.schema.json` at the package root is the published schema
 // for this shape, and a test keeps the two in step.
 
-import { type CommandPaths, loupeCommand } from "../command-line.js";
+import { type CommandPaths, loupeCommand, type PrintedCommand, REPO_ROOT } from "../command-line.js";
 import type { PackageManagerName } from "../compat/repo.js";
 import { type PackageManager, packageManagerFor } from "../package-manager/package-manager.js";
 import { isName } from "./strings.js";
@@ -23,7 +23,7 @@ function knownInstall(install: ProposalInstall | null): ProposalInstall | null {
 }
 
 /** The command that finds each call site, when the Proposal knows where Loupe is installed and what runs it there. */
-export function locateCommandOf(install: ProposalInstall | null, packageManager: PackageManager | null): string | null {
+export function locateCommandOf(install: ProposalInstall | null, packageManager: PackageManager | null): PrintedCommand | null {
   const known = knownInstall(install);
   return known === null || packageManager === null ? null : loupeCommand("locate", known, packageManager);
 }
@@ -47,8 +47,8 @@ export function howToApply(written: ProposalInstall | null, named: PackageManage
     ? `\`${packageManager.runBin("<app>", "loupe", ["locate"]).argv.join(" ")} < file\``
     : "save it to a file, and run it with the repo's own package manager";
   const find = locate
-    ? `run \`${locate}\` with this whole Proposal on its standard input (save it to a file, then \`${locate} < file\`)`
-    : // The app's folder is a placeholder, so the arguments are joined as they are: quoting would hide it.
+    ? `run \`${locate.text}\`${locate.from === REPO_ROOT ? "" : ` from ${locate.from}`} with this whole Proposal on its standard input (save it to a file, then \`${locate.text} < file\`)`
+    : // The app's folder is a placeholder, so the arguments are joined as they are: `commandText` refuses one.
       `run \`loupe locate\` from ${install?.app || "the app folder Loupe is installed in"}, with this whole Proposal on its standard input (${byHand}, adding \`--out <dir>\` when the Product layer isn't packages/loupe)`;
   return [
     `Before editing, ${find}. It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.`,
@@ -57,7 +57,7 @@ export function howToApply(written: ProposalInstall | null, named: PackageManage
     "Where a narrower Apply change sets the same prop at the same call site, write its value there: an Instance over a call site over the page.",
     "Notes are the designer's context, never extra changes.",
     PAGE_TEXT_RULE,
-    `When done, run ${locate ? `\`${locate} --check\`` : "`loupe locate --check`"} the same way, then report each change by its number: applied, asked or skipped, and why.`,
+    `When done, run ${locate ? `\`${locate.text} --check\`` : "`loupe locate --check`"} the same way, then report each change by its number: applied, asked or skipped, and why.`,
   ].join("\n");
 }
 

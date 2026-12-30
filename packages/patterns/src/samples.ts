@@ -91,7 +91,6 @@ export const WORDS: {
     was: (value) => `was ${value}`,
     inside: "Inside",
     run: "Run",
-    fromRootToReadProps: "from the repo root to read its props.",
     instances: "Instances",
     untick: "Untick one to leave it out. It keeps its own value.",
     picked: "picked",
@@ -816,7 +815,10 @@ export const INTERACTION: readonly string[] = ["AlertDialogAction", "AlertDialog
 // ── Notices, the Inspector's leftovers, the change list and the flags (wave 3) ──
 
 /** A command as `generate` names it: a quoted path with two spaces, which the line keeps as written. */
-export const COMMAND = "pnpm -C 'apps/Web  App' exec loupe generate";
+export const COMMAND = 'pnpm -C "apps/Web  App" exec loupe generate';
+
+/** What follows the command of a component that isn't generated. */
+export const TO_READ_PROPS = "from the repo root to read its props.";
 
 /** A line that isn't a command: what to set, shown without a prompt, its Copy only the name. */
 export const SECRET_LINE = { text: "FLAGS_SECRET=… in .env.local", copy: "FLAGS_SECRET=" } as const;

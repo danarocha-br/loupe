@@ -1,15 +1,15 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { ADAPT_LIST_FORMAT_VERSION } from "./adapt-list.js";
+import { REPO_ROOT } from "./command-line.js";
 import { stampJson } from "./generate/header.js";
 import { formatOf, generateCommand, readLayerStatus, writeAgainCommand } from "./layer-status.js";
 import { hashFile } from "./meta/sources.js";
 import { stableJson } from "./meta/write.js";
-import { posix, posixShell, windows } from "../test/any-system.mjs";
+import { posix } from "../test/any-system.mjs";
 
 /** A repo with one design-system module and the Product layer `generate` would write for it. */
 function repo(layer = "packages/loupe") {
@@ -59,7 +59,7 @@ describe("readLayerStatus", () => {
   it("reports nothing while every source matches its hash", () => {
     const { paths } = repo();
     expect(readLayerStatus(paths)).toEqual({
-      command: "pnpm -C apps/app exec loupe generate",
+      command: { text: "pnpm -C apps/app exec loupe generate", from: REPO_ROOT },
       missing: false,
       format: null,
       stale: [],
@@ -169,7 +169,7 @@ describe("readLayerStatus", () => {
     write("packages/loupe/adapt-list.json", restamp(stampJson(body), 0));
     touch(path.join(root, "packages/loupe/adapt-list.json"));
     expect(readLayerStatus(paths)).toEqual({
-      command: "pnpm -C apps/app exec loupe generate",
+      command: { text: "pnpm -C apps/app exec loupe generate", from: REPO_ROOT },
       missing: false,
       format: { layer: 0, runtime: 1, newer: false },
       stale: [],
@@ -182,7 +182,7 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
   // `generate` reads the roots from the file that is gone, so the command that writes it again names them,
   // and the specifier too when the layer has no package.json to read it from (this repo's has none).
   const MISSING = {
-    command: "pnpm -C apps/app exec loupe generate --design-system <dir> --app <dir> --specifier <name>",
+    command: { text: "pnpm -C apps/app exec loupe generate --design-system <dir> --app <dir> --specifier <name>", from: REPO_ROOT },
     missing: true,
     format: null,
     stale: [],
@@ -208,7 +208,7 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
 
     write("packages/loupe/adapt-list.json", text);
     expect(readLayerStatus(paths)).toEqual({
-      command: "pnpm -C apps/app exec loupe generate",
+      command: { text: "pnpm -C apps/app exec loupe generate", from: REPO_ROOT },
       missing: false,
       format: null,
       stale: [],
@@ -225,7 +225,7 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
   it("keeps --out in the command for a layer outside packages/loupe", () => {
     const { paths } = repo("apps/app/loupe");
     rmSync(paths.adaptList);
-    expect(readLayerStatus(paths).command).toBe(
+    expect(readLayerStatus(paths).command.text).toBe(
       "pnpm -C apps/app exec loupe generate --out loupe --design-system <dir> --app <dir> --specifier <name>",
     );
   });
@@ -234,7 +234,7 @@ describe("readLayerStatus when adapt-list.json is gone", () => {
   it("asks for the specifier only when the layer's package.json has no name to read", () => {
     const { write, paths } = repo();
     rmSync(paths.adaptList);
-    const command = () => readLayerStatus(paths).command;
+    const command = () => readLayerStatus(paths).command.text;
     const bare = "pnpm -C apps/app exec loupe generate --design-system <dir> --app <dir>";
 
     write("packages/loupe/package.json", `{ "name": "@repo/loupe" }\n`);
@@ -296,65 +296,38 @@ describe("generateCommand", () => {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-command-")));
   writeFileSync(path.join(root, "pnpm-workspace.yaml"), "");
   afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const generate = (layer: string, app: string) =>
+    generateCommand({ root, adaptList: path.join(root, layer, "adapt-list.json"), app: path.join(root, app) });
 
   it("adds --out, relative to the app, for a layer outside packages/loupe", () => {
-    expect(generateCommand({ root, adaptList: `${root}/fixture/app/loupe/adapt-list.json`, app: `${root}/fixture/app` })).toBe(
-      "pnpm -C fixture/app exec loupe generate --out loupe",
-    );
+    expect(generate("fixture/app/loupe", "fixture/app")).toEqual({ text: "pnpm -C fixture/app exec loupe generate --out loupe", from: REPO_ROOT });
   });
 
   it("drops -C when the app is the repo root", () => {
-    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: root })).toBe(
-      "pnpm exec loupe generate",
-    );
+    expect(generate("packages/loupe", "")).toEqual({ text: "pnpm exec loupe generate", from: REPO_ROOT });
   });
 
   // `generate`, run from the app, finds the root itself (generate.test.ts), so no command names one.
   it("prints the commands for an orbix-shaped repo (apps/app, packages/loupe) and other plain paths as before, with no --root", () => {
-    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/app` })).toBe(
-      "pnpm -C apps/app exec loupe generate",
-    );
-    const app = `${root}/apps/@scope/web-app_v2.1`;
-    expect(generateCommand({ root, adaptList: `${app}/product.layer/adapt-list.json`, app })).toBe(
-      "pnpm -C apps/@scope/web-app_v2.1 exec loupe generate --out product.layer",
-    );
-  });
-
-  it("quotes a path with anything else in it, so it pastes as one argument", () => {
-    expect(generateCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/Web App` })).toBe(
-      "pnpm -C 'apps/Web App' exec loupe generate",
-    );
-    expect(generateCommand({ root, adaptList: `${root}/packages/product layer/adapt-list.json`, app: `${root}/apps/web` })).toBe(
-      "pnpm -C apps/web exec loupe generate --out '../../packages/product layer'",
-    );
+    expect(generate("packages/loupe", "apps/app")).toEqual({ text: "pnpm -C apps/app exec loupe generate", from: REPO_ROOT });
+    const app = "apps/@scope/web-app_v2.1";
+    expect(generate(`${app}/product.layer`, app)).toEqual({ text: "pnpm -C apps/@scope/web-app_v2.1 exec loupe generate --out product.layer", from: REPO_ROOT });
   });
 
   it("leaves the placeholders of the command that writes the file again bare beside a quoted path", () => {
     // No package.json at the layer to read a name from, so the specifier is asked for too.
-    expect(writeAgainCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/Web App` })).toBe(
-      "pnpm -C 'apps/Web App' exec loupe generate --design-system <dir> --app <dir> --specifier <name>",
-    );
+    expect(writeAgainCommand({ root, adaptList: `${root}/packages/loupe/adapt-list.json`, app: `${root}/apps/Web App` })).toEqual({
+      text: 'pnpm -C "apps/Web App" exec loupe generate --design-system <dir> --app <dir> --specifier <name>',
+      from: REPO_ROOT,
+    });
   });
 
   // The doctor's paths come from loupe.ledger.json, which anyone with the branch can edit.
-  it("gives a shell each path back as written, running nothing in it", () => {
-    const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "loupe-quote-")));
-    writeFileSync(path.join(dir, "pnpm-workspace.yaml"), "");
-    try {
-      const names = ["Web App", "it's", "$(touch ran)", "`touch ran`", "a;touch ran", "*", "~", "a\\b", "x'\"$HOME\"'y"];
-      // Windows reads `\` as a separator, so there `a\b` is two folders.
-      for (const name of windows ? names.filter((name) => name !== "a\\b") : names) {
-        const app = path.join(dir, "apps", name);
-        const layer = path.join(dir, "layers", name);
-        const command = generateCommand({ root: dir, adaptList: path.join(layer, "adapt-list.json"), app });
-        // The shell splits and unquotes the arguments; printf prints each on its own line.
-        const argv = execFileSync(posixShell(), ["-c", `set -- ${command.replace(/^pnpm /, "")}; printf '%s\\n' "$@"`], { cwd: dir, encoding: "utf8" });
-        expect(argv.split("\n").slice(0, -1)).toEqual(["-C", `apps/${name}`, "exec", "loupe", "generate", "--out", `../../layers/${name}`]);
-      }
-      expect(readdirSync(dir)).toEqual(["pnpm-workspace.yaml"]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it("says a folder it can't print, for the command that writes the file again too", () => {
+    const paths = { root, adaptList: path.join(root, "packages/loupe/adapt-list.json"), app: path.join(root, "apps/a&calc&") };
+    const from = 'the app\'s folder "apps/a&calc&"';
+    expect(generateCommand(paths)).toEqual({ text: "pnpm exec loupe generate", from });
+    expect(writeAgainCommand(paths)).toEqual({ text: "pnpm exec loupe generate --design-system <dir> --app <dir> --specifier <name>", from });
   });
 });
 

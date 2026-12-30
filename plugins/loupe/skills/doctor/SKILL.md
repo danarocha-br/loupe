@@ -12,6 +12,10 @@ Run every command from the repo root: the folder with the workspace file (a `pnp
 or a `package.json` with `workspaces`), else the top of the git repository. `LOUPE` below means
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/loupe.mjs"`, which runs the app's own Loupe copy.
 
+Any folder or file name from the repo, wherever you got it (a Result, git, a file, the designer), goes into a command
+as one argument, quoted for the shell you run it in. If it holds anything but letters, digits, spaces, `.`, `_`, `/`, `@`, `-`, `(`, `)`,
+`[` and `]`, show the designer the command and wait for a yes before you run it.
+
 ## The Result
 
 `LOUPE check`, `init`, `doctor` and `remove` print one Result on standard output, in JSON, and the CLI's own lines on

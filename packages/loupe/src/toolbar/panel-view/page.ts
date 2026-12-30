@@ -3,6 +3,7 @@
 // layer says about them. Read once per call.
 
 import { callSiteLabels } from "../../call-site.js";
+import { type PrintedCommand, REPO_ROOT } from "../../command-line.js";
 import type { LayerStatus } from "../../layer-status.js";
 import type { InstanceRow, LoupeDebug, RecordRow } from "../../runtime/debug.js";
 import { currentRoute, type LastSeen, registry } from "../../runtime/registry.js";
@@ -44,8 +45,8 @@ export type Page = {
   /** Components `generate` hasn't read yet, and components whose source changed since it did. */
   notGenerated: ReadonlySet<string>;
   stale: ReadonlySet<string>;
-  /** The command that rewrites the Product layer; empty while it can't be read. */
-  command: string;
+  /** The command that rewrites the Product layer, and where to run it; its text empty while the layer can't be read. */
+  command: PrintedCommand;
 };
 
 export function readPage(debug: LoupeDebug, seen: SeenComponents, layer: LayerStatus | null): Page {
@@ -86,7 +87,7 @@ export function readPage(debug: LoupeDebug, seen: SeenComponents, layer: LayerSt
     seen: { route, components },
     notGenerated: new Set(notGeneratedComponents(layer, groups)),
     stale: staleComponents(layer),
-    command: layer?.command ?? "",
+    command: layer?.command ?? { text: "", from: REPO_ROOT },
   };
 }
 

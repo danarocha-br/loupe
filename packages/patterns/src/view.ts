@@ -121,7 +121,7 @@ export type GroupItem = {
   /** Its mounted Instances by call site, each a card to pick one from. */
   sites: CallSiteItem[];
   verdict: Verdict;
-  /** The row's tooltip: the command for "Not generated yet", the reason for "Inspect only". */
+  /** The row's tooltip: the command for "Not generated yet", and where to run it unless that is the repo root; the reason for "Inspect only". */
   statusTitle: string | null;
   /** Under its name, only what is exceptional: "Not generated yet", "1 Instance changed", "Source changed", "1 not mounted". */
   notes: { kind: "not-generated" | "overrides" | "stale" | "not-mounted"; text: string }[];
@@ -215,8 +215,11 @@ export type IdentityView = {
   chips: string[];
   /** What a gone Instance still holds. */
   held: string[] | null;
-  /** Its component isn't generated yet: the tag, and the command that would read it. */
-  notGenerated: { tag: StatusTag; command: string } | null;
+  /**
+   * Its component isn't generated yet: the tag, the command that would read it, and the words after it, which say where
+   * to run it: "from the repo root to read its props."
+   */
+  notGenerated: { tag: StatusTag; command: string; toReadProps: string } | null;
   /** The adapted Instances around it, nearest first. */
   crumbs: { id: string; label: string }[];
 };
@@ -478,9 +481,8 @@ export type InspectorWords = {
   was(value: string): string;
   /** Before the adapted Instances around it. */
   inside: string;
-  /** "Run `loupe generate` from the repo root to read its props." */
+  /** Before the command of a component that isn't generated: "Run `loupe generate` from the repo root to read its props." */
   run: string;
-  fromRootToReadProps: string;
   /** The scope's Instances, opened: their heading, the hint at their foot, and the word after the one in hand. */
   instances: string;
   untick: string;

@@ -50,7 +50,7 @@ export function useLayerStatus(version: number): LayerStatus | null {
   useEffect(() => check(), [check, version]);
   useEffect(() => {
     if (status?.format == null) return;
-    warnOnce(`[loupe] ${formatNotice(status.format)} ${status.command}`, console.error);
+    warnOnce(`[loupe] ${formatNotice(status.format, status.command)} ${status.command.text}`, console.error);
   }, [status]);
   return status;
 }

@@ -42,21 +42,21 @@ describe("pnpm, behind the Package manager", () => {
   });
 
   it("keeps a command a list: an argument with a space stays one argument, and is quoted only as text", () => {
-    const command = pnpm.runBin("apps/my app", "loupe", ["generate", "--out", "it's here"]);
-    expect(command.argv).toEqual(["pnpm", "-C", "apps/my app", "exec", "loupe", "generate", "--out", "it's here"]);
-    expect(commandText(command)).toBe("pnpm -C 'apps/my app' exec loupe generate --out 'it'\\''s here'");
+    const command = pnpm.runBin("apps/my app", "loupe", ["generate", "--out", "product layer"]);
+    expect(command.argv).toEqual(["pnpm", "-C", "apps/my app", "exec", "loupe", "generate", "--out", "product layer"]);
+    expect(commandText(command)).toBe('pnpm -C "apps/my app" exec loupe generate --out "product layer"');
   });
 
   // `loupeCommand` is the repo's own Package manager's: given pnpm's, the text is what the CLI and the Toolbar printed before the module.
   it("prints the loupe command, the app's folder cleaned by its caller", () => {
     const layer = PRODUCT_LAYER.path;
-    expect(loupeCommand("generate", { app: "apps/app", layer }, pnpm)).toBe("pnpm -C apps/app exec loupe generate");
-    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer }, pnpm), app).toBe("pnpm exec loupe generate");
-    expect(loupeCommand("locate", { app: "./apps/web/", layer }, pnpm)).toBe("pnpm -C apps/web exec loupe locate");
-    expect(loupeCommand("generate", { app: "apps/my app", layer }, pnpm)).toBe("pnpm -C 'apps/my app' exec loupe generate");
-    expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" }, pnpm)).toBe("pnpm -C apps/app exec loupe generate --out loupe");
+    expect(loupeCommand("generate", { app: "apps/app", layer }, pnpm).text).toBe("pnpm -C apps/app exec loupe generate");
+    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer }, pnpm).text, app).toBe("pnpm exec loupe generate");
+    expect(loupeCommand("locate", { app: "./apps/web/", layer }, pnpm).text).toBe("pnpm -C apps/web exec loupe locate");
+    expect(loupeCommand("generate", { app: "apps/my app", layer }, pnpm).text).toBe('pnpm -C "apps/my app" exec loupe generate');
+    expect(loupeCommand("generate", { app: "apps/app", layer: "apps/app/loupe" }, pnpm).text).toBe("pnpm -C apps/app exec loupe generate --out loupe");
     // A single app's folder is where the command looks by itself (ADR 0017).
-    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer: "loupe" }, pnpm), app).toBe("pnpm exec loupe generate");
+    for (const app of [".", "", "./"]) expect(loupeCommand("generate", { app, layer: "loupe" }, pnpm).text, app).toBe("pnpm exec loupe generate");
     expect(commandText(pnpm.install())).toBe("pnpm install");
   });
 });
@@ -73,8 +73,8 @@ describe("npm, behind the Package manager", () => {
       cwd: ".",
     });
     expect(npm.runBin(".", "loupe", ["check"]).argv).toEqual(["npm", "exec", "--no", "--", "loupe", "check"]);
-    expect(loupeCommand("generate", { app: "apps/my app", layer: "apps/my app/loupe" }, npm)).toBe(
-      "npm exec --no -w 'apps/my app' -- loupe generate --out loupe",
+    expect(loupeCommand("generate", { app: "apps/my app", layer: "apps/my app/loupe" }, npm).text).toBe(
+      'npm exec --no -w "apps/my app" -- loupe generate --out loupe',
     );
   });
 

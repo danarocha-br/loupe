@@ -155,7 +155,7 @@ describe("npm, behind the same interface", () => {
   it("is what the commands the Toolbar shows are run by", async () => {
     const root = makeRepo(npmRepo, installable);
     const adaptList = join(root, "packages/loupe/adapt-list.json");
-    expect(generateCommand({ root, adaptList, app: join(root, "apps/web") })).toBe("npm exec --no -w apps/web -- loupe generate");
+    expect(generateCommand({ root, adaptList, app: join(root, "apps/web") }).text).toBe("npm exec --no -w apps/web -- loupe generate");
 
     vi.stubEnv("LOUPE_ROOT", root);
     const { packageManager } = await readProjectContext();

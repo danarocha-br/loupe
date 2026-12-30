@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { ADAPT_LIST_FORMAT_VERSION, parseAdaptList } from "../adapt-list.js";
-import { installText } from "../command-line.js";
+import { installText, type PrintedCommand } from "../command-line.js";
 import { checkCompatibility } from "../compat/check.js";
 import { dependencyNames, type PackageJson, packageManagerAt, readJson, repoRootOrHere } from "../compat/repo.js";
 import { isRecordedOwn, type SetupFiles, setupFiles } from "../compat/setup.js";
@@ -395,7 +395,7 @@ function touchPointChecks(
 }
 
 // 4 and 5. init's files match the ledger; generate's match their headers and their sources.
-function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, paths: LayerPaths, command: string, init: Step): void {
+function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, paths: LayerPaths, command: PrintedCommand, init: Step): void {
   const { root } = paths;
   report.heading(`Product layer ${layerPath}`, "product-layer");
   const files = ledger.files ?? [];
@@ -415,7 +415,7 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
 
   if (!existsSync(paths.adaptList)) {
     // `command` writes the file again here, as the Toolbar's card's does.
-    report.fail("adapt-list.json is missing", [], [missingLayerAdvice(command, "the command below"), command]);
+    report.fail("adapt-list.json is missing", [], [missingLayerAdvice(command, "the command below"), command.text]);
     return;
   }
   let generated: ReturnType<typeof runGenerate>;
@@ -478,12 +478,12 @@ function productLayerChecks(report: Report, ledger: Ledger, layerPath: string, p
 }
 
 /**
- * `lead` finished by "the command below from the repo root.", then the command on its own
+ * `lead` finished by "the command below from the repo root.", or from the app's folder, then the command on its own
  * line: the one the Toolbar's cards print, with `-C <app>` and `--out` where they apply.
  * A bare `loupe generate` isn't on the path there and writes to the default layer.
  */
-function commandBelow(lead: string, command: string): string[] {
-  return [`${lead} the command below from the repo root.`, command];
+function commandBelow(lead: string, command: PrintedCommand): string[] {
+  return [`${lead} the command below from ${command.from}.`, command.text];
 }
 
 /** `from "./x"`, `import "./x"` and `import("./x")`. */
@@ -503,7 +503,7 @@ function resolution(
   nextConfig: string | null,
   /** The design system is the app's own components folder, whose Adapters import it by path as the app's others do. */
   ownComponents: boolean,
-  command: string,
+  command: PrintedCommand,
   init: Step,
   packageManager: PackageManager | null,
   /** The install's files with uncommitted changes. */
