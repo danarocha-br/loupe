@@ -159,7 +159,7 @@ describe("a Proposal's rules", () => {
     expect(commands.length).toBeGreaterThanOrEqual(2);
     for (const command of commands) expect(command).toContain('"<file>"');
     expect(commands.at(-1)).toContain('--check "<file>"');
-    expect(rules).toContain("with that file's absolute path for `<file>`");
+    expect(rules).toContain("with that file's absolute path for `<file>`, escaping anything your shell would expand.");
     expect(spans.filter((span) => / < /.test(span))).toEqual([]);
   });
 });

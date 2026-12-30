@@ -89,7 +89,7 @@ describe("Copy Proposal text", () => {
         INTRO,
         "",
         "Rules",
-        "- Before editing, save this whole Proposal to a file, then run `pnpm -C fixture/app exec loupe locate --out loupe \"<file>\"`, with that file's absolute path for `<file>`. It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.",
+        "- Before editing, save this whole Proposal to a file, then run `pnpm -C fixture/app exec loupe locate --out loupe \"<file>\"`, with that file's absolute path for `<file>`, escaping anything your shell would expand. It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.",
         "- Change only the listed props at the listed call sites. Never edit a component's definition or a design-system default, and never edit files in fixture/app/loupe (Loupe's Product layer).",
         "- Apply: set the prop to the proposed value at each listed call site. Ask first: propose the code and wait for the designer's yes before writing it. Context: change no code. Don't apply: held for review, leave it alone.",
         "- Where a narrower Apply change sets the same prop at the same call site, write its value there: an Instance over a call site over the page.",
@@ -187,7 +187,7 @@ describe("Copy Proposal text", () => {
     proposal.howToApply = howToApply(proposal.project.install, "pnpm");
     const text = proposalText(proposal);
     expect(text).toContain('run `loupe locate "<file>"` from the app folder Loupe is installed in (');
-    expect(text).toContain("`pnpm -C <app> exec loupe locate \"<file>\"`, adding `--out <dir>` when the Product layer isn't packages/loupe), with that file's absolute path for `<file>`.");
+    expect(text).toContain("`pnpm -C <app> exec loupe locate \"<file>\"`, adding `--out <dir>` when the Product layer isn't packages/loupe), with that file's absolute path for `<file>`, escaping anything your shell would expand.");
     expect(text).toContain('run `loupe locate --check "<file>"` the same way');
     expect(text).toContain("never edit files in Loupe's Product layer.");
     expect(text).not.toContain("count the uses");

@@ -31,8 +31,8 @@ export function locateCommandOf(install: ProposalInstall | null, packageManager:
 /**
  * The Proposal's file in a command of the rules, named as an argument: PowerShell refuses `< file`. In quotes, so a
  * path with a space stays one argument, and the placeholder pasted as it is redirects nothing. The command runs in the
- * app's folder, so the rules ask for the absolute path. Who fills it in escapes what a shell still reads inside quotes,
- * a `$` or a `%`: Loupe can't know the path.
+ * app's folder, so the rules ask for the absolute path. A shell still expands a `$` or a `%` inside quotes and Loupe
+ * can't know the path, so the rules ask who fills it in to escape it.
  */
 const FILE = '"<file>"';
 
@@ -51,7 +51,7 @@ export function howToApply(written: ProposalInstall | null, named: PackageManage
   const install = knownInstall(written);
   const packageManager = packageManagerFor({ name: named });
   const locate = locateCommandOf(install, packageManager);
-  const absolute = "with that file's absolute path for `<file>`";
+  const absolute = "with that file's absolute path for `<file>`, escaping anything your shell would expand";
   // `<app>` and `<file>` are placeholders, so these arguments are joined as they are: `commandText` refuses one.
   const byHand = packageManager
     ? `\`${[...packageManager.runBin("<app>", "loupe", ["locate"]).argv, FILE].join(" ")}\``
