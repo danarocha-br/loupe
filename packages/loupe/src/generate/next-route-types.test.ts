@@ -189,9 +189,65 @@ describe("the route types generate reads", () => {
   });
 
   it("find a slot whose page ends in one of the app's own pageExtensions", () => {
-    const { generate, meta } = single({ "app/(shell)/dashboard/@notes/default.page.tsx": "export default function Default() {\n  return null;\n}\n" });
+    const { generate, meta } = single({
+      "next.config.ts":
+        'import type { NextConfig } from "next";\n\nconst config: NextConfig = { typedRoutes: true, pageExtensions: ["tsx", "ts", "jsx", "js", "page.tsx"] };\n\nexport default config;\n',
+      "app/(shell)/dashboard/@notes/default.page.tsx": "export default function Default() {\n  return null;\n}\n",
+    });
     generate();
     expect(Object.keys(meta("app/(shell)/dashboard/layout.tsx", "default").props)).toEqual(["children", "feed", "notes", "params", "team"]);
+  });
+
+  it("read a root param's type from next/root-params, without .next", () => {
+    const { appDir, generate, meta } = single({
+      "app/layout.tsx": null,
+      "app/(shell)/dashboard/layout.tsx": null,
+      "app/[locale]/layout.tsx":
+        'export default function RootLayout({ children }: LayoutProps<"/[locale]">) {\n  return <html lang="en"><body>{children}</body></html>;\n}\n',
+      "app/[locale]/page.tsx": "export default function Home() {\n  return <main />;\n}\n",
+      "components/locale-label.tsx": [
+        'import { locale } from "next/root-params";',
+        "",
+        "export async function LocaleLabel({ value }: { value: Awaited<ReturnType<typeof locale>> }) {",
+        "  return <span>{value}</span>;",
+        "}",
+        "",
+      ].join("\n"),
+    });
+    generate();
+    expect(meta("components/locale-label.tsx", "LocaleLabel").props).toEqual({
+      value: { editable: false, from: "repo", reason: "OPEN TEXT" },
+    });
+    typegen(appDir);
+    expect(existsSync(path.join(appDir, ".next/types/root-params.d.ts"))).toBe(true);
+    expect(generate().changes).toEqual([]);
+  });
+
+  it("count a parallel slot that holds only a metadata file", () => {
+    const { appDir, generate, meta } = single({
+      "app/inbox/layout.tsx":
+        'export default function Layout({ children }: LayoutProps<"/inbox">) {\n  return children;\n}\n',
+      "app/inbox/page.tsx": "export default function Page() {\n  return null;\n}\n",
+      "app/inbox/@og/opengraph-image.tsx":
+        'import { ImageResponse } from "next/og";\nexport default function Og() {\n  return new ImageResponse(<div>og</div>);\n}\n',
+    });
+    generate();
+    expect(Object.keys(meta("app/inbox/layout.tsx", "default").props)).toEqual(["children", "og", "params"]);
+    typegen(appDir);
+    expect(generate().changes).toEqual([]);
+  });
+
+  it("leave out a slot whose only page is .mdx when the app has not enabled MDX", () => {
+    const { appDir, generate, meta } = single({
+      "app/inbox/layout.tsx":
+        'export default function Layout({ children }: LayoutProps<"/inbox">) {\n  return children;\n}\n',
+      "app/inbox/page.tsx": "export default function Page() {\n  return null;\n}\n",
+      "app/inbox/@notes/page.mdx": "# Notes\n",
+    });
+    generate();
+    expect(Object.keys(meta("app/inbox/layout.tsx", "default").props)).toEqual(["children", "params"]);
+    typegen(appDir);
+    expect(generate().changes).toEqual([]);
   });
 
   it("leave the repo its own types, in a file that begins much like one of Next's", () => {
