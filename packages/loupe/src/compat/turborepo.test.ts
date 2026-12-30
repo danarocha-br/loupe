@@ -283,19 +283,19 @@ describe("a repo that no longer says which package manager installs it", () => {
   it("runs the installed bin by its path in the commands the Toolbar shows, wherever it was installed", async () => {
     const root = await stray();
     const paths = { root, adaptList: join(root, "packages/loupe/adapt-list.json"), app: join(root, "apps/web") };
-    const bin = (at: string) => ({ [`${at}/node_modules/.bin/loupe`]: "" });
-    expect(generateCommand(paths).text).toBe("cd apps/web && ./node_modules/.bin/loupe generate");
+    const bin = (at: string) => ({ [`${at}/node_modules/@danarocha/loupe/dist/bin.js`]: "" });
+    expect(generateCommand(paths)).toEqual({ text: "node node_modules/@danarocha/loupe/dist/bin.js generate", from: 'the app\'s folder "apps/web"' });
     const hoisted = committedRepo({ ...bin("."), "yarn.lock": "" }, turborepoRepo);
     expect(generateCommand({ root: hoisted, adaptList: join(hoisted, "packages/loupe/adapt-list.json"), app: join(hoisted, "apps/web") }).text).toBe(
-      "cd apps/web && ../../node_modules/.bin/loupe generate",
+      "node ../../node_modules/@danarocha/loupe/dist/bin.js generate",
     );
   });
 
   it("names no package manager in a Proposal's rules", () => {
     for (const install of [{ app: "apps/web", layer: "packages/loupe" }, null]) {
       const rules = howToApply(install, null);
-      expect(rules).toContain(`Before editing, run \`loupe locate\` from ${install?.app ?? "the app folder Loupe is installed in"}, with this whole Proposal`);
-      expect(rules).toContain("run it with the repo's own package manager");
+      expect(rules).toContain(`Before editing, save this whole Proposal to a file, then run \`loupe locate "<file>"\` from ${install?.app ?? "the app folder Loupe is installed in"}, with`);
+      expect(rules).toContain("(with the repo's own package manager, adding");
       expect(rules).not.toContain("npm");
     }
   });

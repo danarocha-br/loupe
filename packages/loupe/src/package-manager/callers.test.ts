@@ -161,7 +161,7 @@ describe("npm, behind the same interface", () => {
     const { packageManager } = await readProjectContext();
     expect(packageManager).toBe("npm");
     const install = { app: "apps/web", layer: "packages/loupe" };
-    expect(howToApply(install, packageManager ?? null)).toContain("run `npm exec --no -w apps/web -- loupe locate` with this whole Proposal");
-    expect(howToApply(null, packageManager ?? null)).toContain("`npm exec --no -w <app> -- loupe locate < file`");
+    expect(howToApply(install, packageManager ?? null)).toContain('run `npm exec --no -w apps/web -- loupe locate "<file>"`, with');
+    expect(howToApply(null, packageManager ?? null)).toContain('`npm exec --no -w <app> -- loupe locate "<file>"`');
   });
 });

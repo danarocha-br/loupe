@@ -190,7 +190,7 @@ describe("buildProposal", () => {
     expect(change?.askFirst).toEqual(['`variant` is written as an expression: `isSelf ? "secondary" : "ghost"`']);
     expect(proposal.formatVersion).toBe(3);
     expect(proposal.howToApply).toBe(howToApply(PROJECT.install, "pnpm"));
-    expect(proposal.howToApply).toContain("`pnpm -C apps/app exec loupe locate`");
+    expect(proposal.howToApply).toContain('`pnpm -C apps/app exec loupe locate "<file>"`');
   });
 
   it("flags a left-out Instance of a call-site change as needing a condition", () => {
