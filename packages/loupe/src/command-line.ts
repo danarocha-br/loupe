@@ -52,9 +52,9 @@ export function installedBinCommand(sub: string, paths: CommandPaths, bin: strin
 function printedCommand(sub: string, paths: CommandPaths, run: (app: string, args: string[]) => string, { namesApp = true } = {}): PrintedCommand {
   const app = clean(paths.app);
   const out = outPath(paths);
-  const named = app === "" || (namesApp && isPrintable(app));
-  const command = run(named ? app : "", [sub, ...(out !== null && isPrintable(out) ? ["--out", out] : [])]);
-  const from = named ? REPO_ROOT : `the app's folder ${quotedLine(app)}`;
+  const fromRoot = app === "" || (namesApp && isPrintable(app));
+  const command = run(fromRoot ? app : "", [sub, ...(out !== null && isPrintable(out) ? ["--out", out] : [])]);
+  const from = fromRoot ? REPO_ROOT : `the app's folder ${quotedLine(app)}`;
   if (out === null || isPrintable(out)) return { text: command, from };
   return { text: `${command} --out <layer>`, from: `${from} (<layer> is the path from the app's folder to ${quotedLine(clean(paths.layer))})` };
 }

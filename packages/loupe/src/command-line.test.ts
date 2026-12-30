@@ -12,7 +12,7 @@ import { APP_FOLDER, PRODUCT_LAYER } from "./names.js";
 import { npm } from "./package-manager/npm.js";
 import { pnpm } from "./package-manager/pnpm.js";
 import { howToApply } from "./proposal/types.js";
-import { posixShell, removeScratch, windows, withoutPath } from "../test/any-system.mjs";
+import { posixShell, removeScratch, windows } from "../test/any-system.mjs";
 
 const layer = PRODUCT_LAYER.path;
 
@@ -164,66 +164,84 @@ describe("a Proposal's rules", () => {
   });
 });
 
-// What the text claims, in the shells themselves: CI's windows job runs these. A stand-in takes the place of `pnpm` and
-// of the installed bin, and says what reached it and where it ran.
+// What the text claims, in the shells themselves: CI's windows job runs these. pnpm and npm are the runner's own, with
+// their Windows shims; a stand-in takes the place of the installed `loupe`, and says what reached it and where it ran.
 describe.runIf(windows)("in cmd.exe and Windows PowerShell", () => {
   const SHELLS = ["cmd.exe", "powershell.exe"] as const;
-  let root: string;
-  let app: string;
-  let file: string;
-  let env: NodeJS.ProcessEnv;
-
+  type Shell = (typeof SHELLS)[number];
   const REPORT = "console.log(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));\n";
+  let root: string;
+  let file: string;
 
   beforeAll(() => {
     root = mkdtempSync(path.join(tmpdir(), "loupe shell "));
-    app = path.join(root, "apps/my app");
     file = path.join(root, "a Proposal.md");
-    const dist = path.join(root, "node_modules/@danarocha/loupe/dist");
-    const tools = path.join(root, "tools");
-    for (const dir of [app, dist, tools, path.join(root, "node_modules/.bin")]) mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dist, "bin.js"), REPORT);
-    writeFileSync(path.join(root, "node_modules/.bin/loupe.cmd"), '@node "%~dp0..\\@danarocha\\loupe\\dist\\bin.js" %*\r\n');
-    writeFileSync(path.join(tools, "report.js"), REPORT);
-    writeFileSync(path.join(tools, "pnpm.cmd"), '@node "%~dp0report.js" %*\r\n');
-    env = { ...withoutPath(process.env), Path: `${tools}${path.delimiter}${process.env.PATH}` };
+    const put = (at: string, text: string) => {
+      mkdirSync(path.dirname(path.join(root, at)), { recursive: true });
+      writeFileSync(path.join(root, at), text);
+    };
+    put("package.json", JSON.stringify({ name: "root", private: true, workspaces: ["apps/web"] }));
+    put("apps/web/package.json", JSON.stringify({ name: "web", version: "0.0.0", private: true }));
+    put("apps/my app/.keep", "");
+    put("node_modules/@danarocha/loupe/dist/bin.js", REPORT);
+    // As a package manager links a bin on Windows: a `.cmd` shim, and a file of the bare name beside it.
+    for (const bins of ["node_modules/.bin", "apps/web/node_modules/.bin"]) {
+      put(`${bins}/report.js`, REPORT);
+      put(`${bins}/loupe`, "#!/bin/sh\n");
+      put(`${bins}/loupe.cmd`, '@node "%~dp0report.js" %*\r\n');
+    }
   });
   afterAll(() => removeScratch(root));
 
-  /** `text` as typed into `shell` in `cwd`: what reached the stand-in, or null when the shell ran none. */
-  function typed(shell: (typeof SHELLS)[number], text: string, cwd: string): { args: string[]; cwd: string } | null {
+  /** `text` as typed into `shell` at the root, or in `cwd`: what reached the stand-in, or null when nothing did. */
+  function typed(shell: Shell, text: string, cwd = root): { args: string[]; cwd: string } | null {
     const run =
       shell === "cmd.exe"
-        ? spawnSync(text, { shell, cwd, env, encoding: "utf8" })
-        : spawnSync(shell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(text, "utf16le").toString("base64")], { cwd, env, encoding: "utf8" });
+        ? spawnSync(text, { shell, cwd, encoding: "utf8" })
+        : spawnSync(shell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(text, "utf16le").toString("base64")], { cwd, encoding: "utf8" });
     const line = run.stdout.split("\n").find((printed) => printed.startsWith("{"));
     return line === undefined ? null : (JSON.parse(line) as { args: string[]; cwd: string });
   }
 
-  it.each(SHELLS)("runs a Proposal's command with the file's path in it: %s", (shell) => {
-    // A Proposal's own paths hold no space, so the one here is the file's.
-    const rules = howToApply({ app: "apps/web", layer }, "pnpm");
-    const printed = /`(pnpm [^`]*--check [^`]*)`/.exec(rules)?.[1] ?? "";
-    expect(printed).toBe('pnpm -C apps/web exec loupe locate --check "<file>"');
-    expect(typed(shell, printed.replace("<file>", file), root)?.args).toEqual(["-C", "apps/web", "exec", "loupe", "locate", "--check", file]);
-  }, 30_000);
+  const sameFolder = (ran: string | undefined, folder: string) => expect(realpathSync.native(ran ?? "")).toBe(realpathSync.native(path.join(root, folder)));
+
+  // `--check` has to reach `loupe`: npm takes it for itself where PowerShell drops the `--` before it.
+  it.each(SHELLS.flatMap((shell) => (["pnpm", "npm"] as const).map((manager) => [manager, shell] as const)))(
+    "runs a Proposal's %s command, the file's path in it: %s",
+    (manager, shell) => {
+      // A Proposal's own paths hold no space, so the one here is the file's.
+      const rules = howToApply({ app: "apps/web", layer }, manager);
+      const printed = /`((?:pnpm|npm) [^`]*--check [^`]*)`/.exec(rules)?.[1] ?? "";
+      expect(printed).toContain('loupe locate --check "<file>"');
+      const ran = typed(shell, printed.replace("<file>", file));
+      expect(ran?.args).toEqual(["locate", "--check", file]);
+      sameFolder(ran?.cwd, "apps/web");
+    },
+    60_000,
+  );
 
   it.each(SHELLS)("runs the installed bin's command from the folder it names: %s", (shell) => {
-    const paths = { root, adaptList: path.join(root, "layers/product layer/adapt-list.json"), app };
-    const { text, from } = generateCommand(paths);
+    const app = path.join(root, "apps/my app");
+    // `root` has no lockfile and no `packageManager` field, so there is no Package manager to name.
+    const { text, from } = generateCommand({ root, adaptList: path.join(root, "layers/product layer/adapt-list.json"), app });
     expect(from).toBe('the app\'s folder "apps/my app"');
     const ran = typed(shell, text, app);
     expect(ran?.args).toEqual(["generate", "--out", "../../layers/product layer"]);
-    expect(realpathSync.native(ran?.cwd ?? "")).toBe(realpathSync.native(app));
+    sameFolder(ran?.cwd, "apps/my app");
   }, 30_000);
 
-  // The forms Loupe printed before, so a test here that passes has been seen to fail.
+  // The forms Loupe printed before run nothing, so the tests above can fail. cmd.exe's is the `/`: the same line with
+  // `\` runs.
   it.each([
-    ["powershell.exe", "pnpm exec loupe locate < file"],
-    ["powershell.exe", 'cd "apps/my app" && ../../node_modules/.bin/loupe generate'],
+    ["powershell.exe", "pnpm -C apps/web exec loupe locate < file"],
+    ["powershell.exe", 'cd "apps/my app" && ..\\..\\node_modules\\.bin\\loupe generate'],
     ["cmd.exe", 'cd "apps/my app" && ../../node_modules/.bin/loupe generate'],
-  ] as const)("is where %s ran nothing of %s", (shell, text) => {
-    writeFileSync(path.join(root, "file"), "");
-    expect(typed(shell, text, root)).toBeNull();
+  ] as const)("%s runs nothing of the old form %s", (shell, text) => {
+    writeFileSync(path.join(root, "apps/web/file"), "");
+    expect(typed(shell, text)).toBeNull();
+  }, 30_000);
+
+  it("cmd.exe runs that old form written with a backslash", () => {
+    expect(typed("cmd.exe", 'cd "apps/my app" && ..\\..\\node_modules\\.bin\\loupe generate')?.args).toEqual(["generate"]);
   }, 30_000);
 });

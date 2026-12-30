@@ -186,8 +186,8 @@ describe("Copy Proposal text", () => {
     proposal.project = { ...proposal.project, install: null };
     proposal.howToApply = howToApply(proposal.project.install, "pnpm");
     const text = proposalText(proposal);
-    expect(text).toContain('run `loupe locate "<file>"` from the app folder Loupe is installed in');
-    expect(text).toContain("`pnpm -C <app> exec loupe locate \"<file>\"`, adding `--out <dir>` when the Product layer isn't packages/loupe");
+    expect(text).toContain('run `loupe locate "<file>"` from the app folder Loupe is installed in (');
+    expect(text).toContain("`pnpm -C <app> exec loupe locate \"<file>\"`, adding `--out <dir>` when the Product layer isn't packages/loupe), with that file's absolute path for `<file>`.");
     expect(text).toContain('run `loupe locate --check "<file>"` the same way');
     expect(text).toContain("never edit files in Loupe's Product layer.");
     expect(text).not.toContain("count the uses");

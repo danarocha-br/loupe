@@ -31,7 +31,8 @@ export function locateCommandOf(install: ProposalInstall | null, packageManager:
 /**
  * The Proposal's file in a command of the rules, named as an argument: PowerShell refuses `< file`. In quotes, so a
  * path with a space stays one argument, and the placeholder pasted as it is redirects nothing. The command runs in the
- * app's folder, so the rules ask for the absolute path.
+ * app's folder, so the rules ask for the absolute path. Who fills it in escapes what a shell still reads inside quotes,
+ * a `$` or a `%`: Loupe can't know the path.
  */
 const FILE = '"<file>"';
 
@@ -57,7 +58,7 @@ export function howToApply(written: ProposalInstall | null, named: PackageManage
     : "with the repo's own package manager";
   const find = locate
     ? `run \`${locate.text} ${FILE}\`${locate.from === REPO_ROOT ? "" : ` from ${locate.from}`}, ${absolute}`
-    : `run \`loupe locate ${FILE}\` from ${install?.app || "the app folder Loupe is installed in"}, ${absolute} (${byHand}, adding \`--out <dir>\` when the Product layer isn't packages/loupe)`;
+    : `run \`loupe locate ${FILE}\` from ${install?.app || "the app folder Loupe is installed in"} (${byHand}, adding \`--out <dir>\` when the Product layer isn't packages/loupe), ${absolute}`;
   return [
     `Before editing, save this whole Proposal to a file, then ${find}. It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.`,
     `Change only the listed props at the listed call sites. Never edit a component's definition or a design-system default, and never edit files in ${install ? `${install.layer} (Loupe's Product layer)` : "Loupe's Product layer"}.`,

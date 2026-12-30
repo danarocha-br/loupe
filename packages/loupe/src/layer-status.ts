@@ -83,14 +83,14 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
 export function generateCommand(paths: LayerPaths): PrintedCommand {
   const packageManager = packageManagerAt(paths.root);
   if (packageManager !== null) return loupeCommand("generate", commandPaths(paths), packageManager);
-  return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBin(paths))));
+  return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBinFile(paths))));
 }
 
 /**
  * The file `loupe`'s bin runs, in the copy nearest the app up to the root: the app's own, or a hoisted one. The app's
  * when there is none. Not `node_modules/.bin/loupe`, which is a shell script that `node` can't run.
  */
-function nearestBin({ app, root }: LayerPaths): string {
+function nearestBinFile({ app, root }: LayerPaths): string {
   const inside = (dir: string) => path.join(dir, "node_modules", NPM_PACKAGE, "dist", "bin.js");
   for (let dir = app; ; dir = path.dirname(dir)) {
     if (existsSync(inside(dir))) return inside(dir);
