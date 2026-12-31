@@ -70,7 +70,7 @@ describe.each(PRINTERS)("the command %s runs", (_, print) => {
     const { text, from } = print({ app: "apps/web", layer: `layers/${name}` });
     expect(text).toMatch(PLAIN);
     expect(text).toBe(`${print({ app: "apps/web", layer }).text} --out <layer>`);
-    expect(from.startsWith(`${REPO_ROOT} (<layer> is the path from the app's folder to "layers/`)).toBe(true);
+    expect(from.startsWith(`${REPO_ROOT} (<layer> is the path from the app's folder to "../../layers/`)).toBe(true);
     expect(from).not.toMatch(/[\r\n\t\u2028]/);
   });
 
@@ -78,6 +78,22 @@ describe.each(PRINTERS)("the command %s runs", (_, print) => {
     const { text, from } = print({ app: "apps/a&b", layer: "apps/a&b/loupe layer" });
     expect(text).toBe(`${print({ app: "", layer }).text} --out "loupe layer"`);
     expect(from).toBe('the app\'s folder "apps/a&b"');
+  });
+});
+
+describe("a layer whose path the command can't print", () => {
+  it("says the --out value from the app for a layer outside it", () => {
+    expect(loupeCommand("generate", { app: "apps/web", layer: "layers/foo(bar)" }, pnpm)).toEqual({
+      text: "pnpm -C apps/web exec loupe generate --out <layer>",
+      from: `${REPO_ROOT} (<layer> is the path from the app's folder to "../../layers/foo(bar)")`,
+    });
+  });
+
+  it("says the --out value from the app for a layer inside it", () => {
+    expect(loupeCommand("generate", { app: "apps/web", layer: "apps/web/loupe (old)" }, pnpm)).toEqual({
+      text: "pnpm -C apps/web exec loupe generate --out <layer>",
+      from: `${REPO_ROOT} (<layer> is the path from the app's folder to "loupe (old)")`,
+    });
   });
 });
 
