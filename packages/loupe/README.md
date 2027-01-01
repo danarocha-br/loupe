@@ -251,10 +251,15 @@ step, without moving the mount, and `doctor` fails it.
 The first run goes through `pnpm dlx`, as above. Once the app has its copy:
 
 ```bash
-pnpm exec loupe init                  # a rerun: reapplies what is missing, lists what was edited by hand
-pnpm exec loupe init --adopt          # after a "manual step": record the edit you made by hand
-pnpm exec loupe init --allow-dirty    # proceed although a file it would change has uncommitted changes
+pnpm exec loupe init
+pnpm exec loupe init --adopt
+pnpm exec loupe init --allow-dirty
 ```
+
+The first is a rerun: it reapplies what is missing and lists what was edited by
+hand. `--adopt`, after a "manual step", records the edit you made by hand.
+`--allow-dirty` proceeds although a file it would change has uncommitted
+changes.
 
 `--adopt` and `--allow-dirty` work on the first run too, and so do the check's
 answer flags, `--app`, `--design-system` and `--accept-untested`
@@ -301,13 +306,14 @@ CommonJS. A touch point or generated file changed by hand is listed as drift and
 left as it is.
 
 ```bash
-pnpm exec loupe doctor           # exits 1 when something needs attention
-pnpm exec loupe doctor --build   # also runs next build under Node and scans .next
+pnpm exec loupe doctor
+pnpm exec loupe doctor --build
 ```
 
-`--build` runs the app's own `next build` under Node (not the app's build
-script, which may run Bun) and fails if `.next` holds `data-ds-anchor`,
-`__loupe`, Loupe's `loader.cjs`, `@repo/loupe`, `@danarocha/loupe`, the
+Either one exits 1 when something needs attention. `--build` also runs the
+app's own `next build` under Node (not the app's build script, which may run
+Bun) and fails if `.next` holds `data-ds-anchor`, `__loupe`, Loupe's
+`loader.cjs`, `@repo/loupe`, `@danarocha/loupe`, the
 Toolbar's `data-loupe-toolbar` or its flag preview's `loupe-flag-preview`, or if
 `required-server-files.json` names the loader. In a single app, whose layout
 imports the mount from Loupe itself, the mount's own path,
@@ -345,10 +351,14 @@ the app's other Adapters do. Your code keeps its own imports
 (`@/components/ui/button`): the dev loader finds the file each one leads to.
 
 ```bash
-pnpm exec loupe generate          # reads the roots and the folder back from adapt-list.json
-pnpm exec loupe generate --check  # for CI: writes nothing, exits 1 when out of date
-pnpm exec loupe generate --verbose  # lists every component and what it became
+pnpm exec loupe generate
+pnpm exec loupe generate --check
+pnpm exec loupe generate --verbose
 ```
+
+With no option it reads the roots and the folder back from `adapt-list.json`.
+`--check`, for CI, writes nothing and exits 1 when the files are out of date.
+`--verbose` lists every component and what it became.
 
 `init` runs the first `generate`. Its other options (`--out`, `--design-system`,
 `--app`, `--specifier`, `--root`) are for running it outside an install, as this
@@ -381,9 +391,12 @@ names with the same `transform` the dev loader runs, so its anchors agree with
 the page's. It writes nothing, and reads only inside the repo.
 
 ```bash
-pnpm exec loupe locate proposal.md          # each call site's file:line:col, and how each prop is written there
-pnpm exec loupe locate --check proposal.md  # also exits 1 while an Apply change isn't in the code
+pnpm exec loupe locate proposal.md
+pnpm exec loupe locate --check proposal.md
 ```
+
+It prints each call site's `file:line:col`, and how each prop is written there.
+With `--check` it also exits 1 while an Apply change isn't in the code.
 
 It exits 1 when a call site is gone or the number of uses around it changed
 since the Proposal was copied (the same check that suspends an Override), or
@@ -425,8 +438,11 @@ it last, once nothing is left.
 
 ```bash
 pnpm exec loupe remove
-pnpm exec loupe remove --allow-dirty  # proceed although a file it would change has uncommitted changes
+pnpm exec loupe remove --allow-dirty
 ```
+
+`--allow-dirty` proceeds although a file it would change has uncommitted
+changes.
 
 It never overwrites a hand edit. A touch point or a Product layer file changed
 since Loupe wrote it is left alone and listed, and `remove` exits 1. Files git

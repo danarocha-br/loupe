@@ -12,12 +12,20 @@ import { readLf, removeScratch, windows } from "../test/any-system.mjs";
 const readme = readLf(new URL("../README.md", import.meta.url));
 const VERSION = "0.0.0";
 
-/** The lines of the `bash` blocks between `from` and `to`, as a person types them. */
-function typedLines(from: string, to: string): string[] {
-  const part = readme.split(from)[1]?.split(to)[0] ?? "";
+/** The lines of the `bash` blocks in `part`, as a person types them. */
+function commandLines(part: string): string[] {
   const blocks = [...part.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1] ?? "");
   return blocks.flatMap((block) => block.split("\n")).map((line) => line.trim().replace("<version>", VERSION)).filter(Boolean);
 }
+
+const typedLines = (from: string, to: string) => commandLines(readme.split(from)[1]?.split(to)[0] ?? "");
+
+// cmd.exe has no comments: it hands the words after a command on to it.
+it("has no # comment in any of the README's command blocks", () => {
+  const lines = commandLines(readme);
+  expect(lines).toContain("pnpm exec loupe remove --allow-dirty");
+  expect(lines.filter((line) => /(^|\s)#/.test(line))).toEqual([]);
+});
 
 // A registry that has the one release. Its own process: the tests wait on the shells, and would never answer.
 const REGISTRY = `
@@ -139,7 +147,7 @@ describe.each(SHELLS)("the README's first run, typed into %s", (shell) => {
     expect(follow(lines, "pnpm-repo")).toEqual([["check"], ["check", "--app", "apps/app"]]);
   }, 180_000);
 
-  // Why no command above has a comment after it: cmd.exe has none, and hands the words on to the command.
+  // What cmd.exe does with a comment, which is why the README has none.
   it.runIf(shell === "cmd.exe")("passes a comment typed after a command on to it", () => {
     const { ran } = typed(`pnpm dlx @danarocha/loupe@${VERSION} check # asks which app`, "pnpm-repo");
     expect(ran?.args).toEqual(["check", "#", "asks", "which", "app"]);
