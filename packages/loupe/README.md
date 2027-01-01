@@ -70,7 +70,8 @@ refuse the repo and say what to fix. An npm workspace is not tested yet, so
 
 - **the first run**: don't use `npx` in the repo. It takes the repo's own
   settings, as `pnpm dlx` does. Install the exact release into a new folder
-  outside the repo, and run that copy from the repo. From the repo root:
+  outside the repo, and run that copy from the repo. From the repo root, with no
+  `../loupe-release` there yet (else use another name):
 
   ```bash
   npm install --prefix ../loupe-release --ignore-scripts @danarocha/loupe@<version>
@@ -80,10 +81,10 @@ refuse the repo and say what to fix. An npm workspace is not tested yet, so
   node ../loupe-release/node_modules/@danarocha/loupe/dist/bin.js check --app apps/app
   ```
 
-  `--prefix` puts the install in `../loupe-release`, beside the repo, and keeps
-  npm from reading the repo's `.npmrc`. If something is already there by that
-  name, use another. Run `init` the same way, and delete the folder once the app
-  has its own copy.
+  `--prefix` puts the install beside the repo, and npm then reads neither the
+  repo's `.npmrc` nor a global one: a registry or proxy it needs goes in your
+  own `.npmrc`. Run `init` the same way, and delete the folder once the app has
+  its own copy.
 
 - **the install after it** is `npm install`, and the lockfile is
   `package-lock.json`, or `npm-shrinkwrap.json` where the repo has one;
