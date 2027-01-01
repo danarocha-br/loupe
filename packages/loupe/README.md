@@ -380,8 +380,8 @@ There is no `--force`: delete the file (or `git restore` it) and rerun.
 
 What it writes doesn't depend on `.next` or `next-env.d.ts`, which a fresh clone
 doesn't have. It reads the types Next generates there (`PageProps`,
-`LayoutProps`) from the app's folders instead, so you can run it before `next
-dev`, a build or `next typegen`.
+`LayoutProps` and those of `next/root-params`) from the app's folders instead,
+so you can run it before `next dev`, a build or `next typegen`.
 
 ## Locating a Proposal's call sites
 
