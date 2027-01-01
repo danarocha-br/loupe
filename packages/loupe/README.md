@@ -39,8 +39,10 @@ the exact release with `pnpm dlx`:
 ```bash
 pnpm dlx @danarocha/loupe@<version> check --app apps/app
 pnpm dlx @danarocha/loupe@<version> init --app apps/app
-pnpm install                          # init never writes the lockfile
+pnpm install
 ```
+
+The `pnpm install` is needed because `init` never writes the lockfile.
 
 Run from a repo, `pnpm dlx` takes that repo's own settings. Its `.npmrc` or
 `pnpm-workspace.yaml` can name the registry the release comes from, and pnpm can
@@ -67,16 +69,21 @@ refuse the repo and say what to fix. An npm workspace is not tested yet, so
 `init` asks for a yes. The examples here are pnpm's; under npm:
 
 - **the first run**: don't use `npx` in the repo. It takes the repo's own
-  settings, as `pnpm dlx` does. Install the exact release in an empty folder
-  outside the repo, and run that copy from the repo:
+  settings, as `pnpm dlx` does. Install the exact release into a new folder
+  outside the repo, and run that copy from the repo. From the repo root:
 
   ```bash
-  cd "$(mktemp -d)" && npm install --ignore-scripts @danarocha/loupe@<version> && pwd
+  npm install --prefix ../loupe-release --ignore-scripts @danarocha/loupe@<version>
   ```
 
   ```bash
-  <that folder>/node_modules/.bin/loupe check --app apps/app
+  node ../loupe-release/node_modules/@danarocha/loupe/dist/bin.js check --app apps/app
   ```
+
+  `--prefix` puts the install in `../loupe-release`, beside the repo, and keeps
+  npm from reading the repo's `.npmrc`. If something is already there by that
+  name, use another. Run `init` the same way, and delete the folder once the app
+  has its own copy.
 
 - **the install after it** is `npm install`, and the lockfile is
   `package-lock.json`, or `npm-shrinkwrap.json` where the repo has one;
@@ -127,11 +134,12 @@ Before the install the app has no copy yet, so run it from the repo root with
 `pnpm dlx`, in a repo you trust (above). `--app` is relative to the repo root:
 
 ```bash
-pnpm dlx @danarocha/loupe@<version> check            # asks which app when there are several
+pnpm dlx @danarocha/loupe@<version> check
 pnpm dlx @danarocha/loupe@<version> check --app apps/app
 ```
 
-Once installed, `pnpm exec loupe check` in the app's folder reruns it.
+Without `--app`, it asks which app when there are several. Once installed,
+`pnpm exec loupe check` in the app's folder reruns it.
 
 Every question the check asks has a flag, which answers it so it isn't asked:
 
