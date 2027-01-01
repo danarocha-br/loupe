@@ -56,7 +56,7 @@ function printedCommand(sub: string, paths: CommandPaths, run: (app: string, arg
   const command = run(fromRoot ? app : "", [sub, ...(out !== null && isPrintable(out) ? ["--out", out] : [])]);
   const from = fromRoot ? REPO_ROOT : `the app's folder ${quotedLine(app)}`;
   if (out === null || isPrintable(out)) return { text: command, from };
-  return { text: `${command} --out <layer>`, from: `${from} (<layer> is the path from the app's folder to ${quotedLine(clean(paths.layer))})` };
+  return { text: `${command} --out <layer>`, from: `${from} (<layer> is the path from the app's folder to ${quotedLine(out)})` };
 }
 
 /** What `--out` is given, from the app; null where the command looks by itself: `packages/loupe`, and the folder of an app at the root (`layer-place.ts`). */
