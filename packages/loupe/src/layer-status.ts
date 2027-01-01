@@ -17,6 +17,7 @@ import { type CommandPaths, installedBinCommand, loupeCommand, type PrintedComma
 import { packageManagerAt } from "./compat/repo.js";
 import type { FormatNotice } from "./format-notice.js";
 import { isAppFolder } from "./layer-place.js";
+import { NPM_PACKAGE } from "./names.js";
 import { ROOT_FLAGS, SPECIFIER_FLAG } from "./generate/first-run.js";
 import { formatVersionField, GENERATE_FORMAT_VERSION, readHeader } from "./generate/header.js";
 import { compare, hashFile, sourceFiles, statStamp } from "./meta/sources.js";
@@ -76,18 +77,21 @@ export function commandPaths({ root, adaptList, app }: LayerPaths): CommandPaths
  * the workspace root that `init` wrote the layer against and `loupe doctor` passes here. A path that shells read
  * apart is left out and said in words (`command-line.ts`), since the doctor's come from a ledger anyone can edit.
  *
- * Where the repo has no Package manager, it runs the installed bin by its path. The check refuses such a repo
- * (ADR 0015), but one installed before it came to that still has a dev server to serve.
+ * Where the repo has no Package manager, `node` runs the installed bin's file, from the app's folder. The check
+ * refuses such a repo (ADR 0015), but one installed before it came to that still has a dev server to serve.
  */
 export function generateCommand(paths: LayerPaths): PrintedCommand {
   const packageManager = packageManagerAt(paths.root);
   if (packageManager !== null) return loupeCommand("generate", commandPaths(paths), packageManager);
-  return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBin(paths))));
+  return installedBinCommand("generate", commandPaths(paths), toPosix(path.relative(paths.app, nearestBinFile(paths))));
 }
 
-/** The `loupe` bin nearest the app, up to the root: the app's own, or the one npm hoisted. The app's when there is none. */
-function nearestBin({ app, root }: LayerPaths): string {
-  const inside = (dir: string) => path.join(dir, "node_modules", ".bin", "loupe");
+/**
+ * The file `loupe`'s bin runs, in the copy nearest the app up to the root: the app's own, or a hoisted one. The app's
+ * when there is none. Not `node_modules/.bin/loupe`, which is a shell script that `node` can't run.
+ */
+function nearestBinFile({ app, root }: LayerPaths): string {
+  const inside = (dir: string) => path.join(dir, "node_modules", NPM_PACKAGE, "dist", "bin.js");
   for (let dir = app; ; dir = path.dirname(dir)) {
     if (existsSync(inside(dir))) return inside(dir);
     if (dir === root || path.dirname(dir) === dir) return inside(app);

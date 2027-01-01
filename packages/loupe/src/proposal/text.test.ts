@@ -89,13 +89,13 @@ describe("Copy Proposal text", () => {
         INTRO,
         "",
         "Rules",
-        "- Before editing, run `pnpm -C fixture/app exec loupe locate --out loupe` with this whole Proposal on its standard input (save it to a file, then `pnpm -C fixture/app exec loupe locate --out loupe < file`). It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.",
+        "- Before editing, save this whole Proposal to a file, then run `pnpm -C fixture/app exec loupe locate --out loupe \"<file>\"`, with that file's absolute path for `<file>`, escaping anything your shell would expand. It prints each call site's file:line:col and how each prop is written there now. If it says the code changed or a call site is not found, stop and ask the designer.",
         "- Change only the listed props at the listed call sites. Never edit a component's definition or a design-system default, and never edit files in fixture/app/loupe (Loupe's Product layer).",
         "- Apply: set the prop to the proposed value at each listed call site. Ask first: propose the code and wait for the designer's yes before writing it. Context: change no code. Don't apply: held for review, leave it alone.",
         "- Where a narrower Apply change sets the same prop at the same call site, write its value there: an Instance over a call site over the page.",
         "- Notes are the designer's context, never extra changes.",
         `- ${PAGE_TEXT_RULE}`,
-        "- When done, run `pnpm -C fixture/app exec loupe locate --out loupe --check` the same way, then report each change by its number: applied, asked or skipped, and why.",
+        "- When done, run `pnpm -C fixture/app exec loupe locate --out loupe --check \"<file>\"` the same way, then report each change by its number: applied, asked or skipped, and why.",
         "",
         "## Apply",
         "- c1. 2nd of 2 `<DropdownMenuItem>` in `MemberRowMenu` (member-row-menu.tsx), every Instance: `variant`: \"destructive\" → 'default'",
@@ -186,17 +186,17 @@ describe("Copy Proposal text", () => {
     proposal.project = { ...proposal.project, install: null };
     proposal.howToApply = howToApply(proposal.project.install, "pnpm");
     const text = proposalText(proposal);
-    expect(text).toContain("run `loupe locate` from the app folder Loupe is installed in");
-    expect(text).toContain("`pnpm -C <app> exec loupe locate < file`, adding `--out <dir>` when the Product layer isn't packages/loupe");
-    expect(text).toContain("run `loupe locate --check` the same way");
+    expect(text).toContain('run `loupe locate "<file>"` from the app folder Loupe is installed in (');
+    expect(text).toContain("`pnpm -C <app> exec loupe locate \"<file>\"`, adding `--out <dir>` when the Product layer isn't packages/loupe), with that file's absolute path for `<file>`, escaping anything your shell would expand.");
+    expect(text).toContain('run `loupe locate --check "<file>"` the same way');
     expect(text).toContain("never edit files in Loupe's Product layer.");
     expect(text).not.toContain("count the uses");
     expect(text).not.toContain("export");
   });
 
   it("names the locate command without --out for the default Product layer", () => {
-    expect(howToApply({ app: "apps/app", layer: "packages/loupe" }, "pnpm")).toContain("`pnpm -C apps/app exec loupe locate` with this whole Proposal");
-    expect(howToApply({ app: "", layer: "packages/loupe" }, "pnpm")).toContain("`pnpm exec loupe locate` with this whole Proposal");
+    expect(howToApply({ app: "apps/app", layer: "packages/loupe" }, "pnpm")).toContain('`pnpm -C apps/app exec loupe locate "<file>"`, with');
+    expect(howToApply({ app: "", layer: "packages/loupe" }, "pnpm")).toContain('`pnpm exec loupe locate "<file>"`, with');
   });
 
   it("names a call site by its place among the uses", () => {

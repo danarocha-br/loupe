@@ -157,7 +157,7 @@ export async function runLocate(options: LocateCommandOptions, io: LocateIo): Pr
       text = readFileSync(file, "utf8");
     } else if (io.read) text = await io.read(PASTED_MAX_BYTES);
     else {
-      io.err("Pass the copied Proposal as a file, or pipe it on standard input: loupe locate < proposal.md");
+      io.err("Pass the copied Proposal as a file (loupe locate proposal.md), or pipe it on standard input.");
       return 1;
     }
   } catch (error) {

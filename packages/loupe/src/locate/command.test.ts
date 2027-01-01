@@ -79,7 +79,7 @@ function copiedWith(edit: (change: Proposal["routes"][number]["changes"][number]
 
 const COPY_AGAIN = "Copy it again with Copy Proposal in the Loupe panel.";
 
-/** `loupe locate` run from the fixture app, as the Proposal's rules say, with `text` piped in. */
+/** `loupe locate` run from the fixture app, where the Proposal's rules run it, with `text` piped in. */
 async function locate(argv: string[], text?: string, cwd = APP) {
   const out: string[] = [];
   const err: string[] = [];
@@ -174,7 +174,7 @@ describe("loupe locate, the command", () => {
     expect((await locate([], "Make the buttons quieter")).err[0]).toMatch(/^No Proposal JSON in this text/);
     const nothing = await locate([]);
     expect(nothing.code).toBe(1);
-    expect(nothing.err[0]).toMatch(/^Pass the copied Proposal as a file, or pipe it on standard input/);
+    expect(nothing.err[0]).toMatch(/^Pass the copied Proposal as a file \(loupe locate proposal\.md\), or pipe it/);
   });
 
   it("says where it looked when the Product layer isn't where --out says", async () => {

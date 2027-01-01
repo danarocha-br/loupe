@@ -318,15 +318,18 @@ and the values you proposed, stays on one line too and is never cut; the notes
 and values are in single quotes, so they never read as the page's.
 
 The agent finds each call site with `loupe locate`, which reads the same anchors
-the panel uses, so it never guesses which `<Button>` you meant. Run from the
-repo root, with your app's folder in it:
+the panel uses, so it never guesses which `<Button>` you meant. It takes the
+Proposal as a file. Run from the repo root, with your app's folder in it:
 
 ```bash
-pnpm -C apps/app exec loupe locate < proposal.md
+pnpm -C apps/app exec loupe locate ../../proposal.md
 ```
 
-In a single app the root is the app, so there is no folder to name:
-`pnpm exec loupe locate < proposal.md`. Under npm the command starts
+The command runs in the app's folder, so a relative path is read from there:
+`../../proposal.md` is a `proposal.md` at the root. An absolute path works from
+anywhere, and it is what the Proposal asks the agent for. In a single app the
+root is the app, so there is no folder to name:
+`pnpm exec loupe locate proposal.md`. Under npm the command starts
 `npm exec --no -- loupe`, with `-w <app>` before the `--` in a workspace.
 
 It prints each call site's file and line, and how each prop is written there

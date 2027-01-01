@@ -372,8 +372,8 @@ names with the same `transform` the dev loader runs, so its anchors agree with
 the page's. It writes nothing, and reads only inside the repo.
 
 ```bash
-pnpm exec loupe locate < proposal.md          # each call site's file:line:col, and how each prop is written there
-pnpm exec loupe locate --check < proposal.md  # also exits 1 while an Apply change isn't in the code
+pnpm exec loupe locate proposal.md          # each call site's file:line:col, and how each prop is written there
+pnpm exec loupe locate --check proposal.md  # also exits 1 while an Apply change isn't in the code
 ```
 
 It exits 1 when a call site is gone or the number of uses around it changed

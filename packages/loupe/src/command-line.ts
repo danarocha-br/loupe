@@ -36,21 +36,25 @@ export function loupeCommand(sub: string, paths: CommandPaths, packageManager: P
   return printedCommand(sub, paths, (app, args) => commandText(packageManager.runBin(app || ".", "loupe", args)));
 }
 
-/** The same with no package manager to name: from the repo root, into the app, and the bin at `bin` from there. */
+/**
+ * The same with no package manager to name: `node` and the installed bin's own file, `bin` from the app, run from the
+ * app's folder. `cd <app> && <bin>` isn't a command in all three: Windows PowerShell has no `&&`, and cmd.exe can't
+ * start a program by a path written with `/`.
+ */
 export function installedBinCommand(sub: string, paths: CommandPaths, bin: string): PrintedCommand {
-  return printedCommand(sub, paths, (app, args) => {
-    const run = argumentsText([bin.startsWith(".") ? bin : `./${bin}`, ...args]);
-    return app === "" ? run : `cd ${argumentsText([app])} && ${run}`;
-  });
+  return printedCommand(sub, paths, (_app, args) => argumentsText(["node", bin, ...args]), { namesApp: false });
 }
 
-/** `run` writes the command that runs `loupe` with `args` in `app`, "" for the folder the command is run from. */
-function printedCommand(sub: string, paths: CommandPaths, run: (app: string, args: string[]) => string): PrintedCommand {
+/**
+ * `run` writes the command that runs `loupe` with `args` in `app`, "" for the folder the command is run from. With no
+ * `namesApp`, or an app that can't be printed, the command names no folder and `from` does.
+ */
+function printedCommand(sub: string, paths: CommandPaths, run: (app: string, args: string[]) => string, { namesApp = true } = {}): PrintedCommand {
   const app = clean(paths.app);
   const out = outPath(paths);
-  const named = isPrintable(app);
-  const command = run(named ? app : "", [sub, ...(out !== null && isPrintable(out) ? ["--out", out] : [])]);
-  const from = named ? REPO_ROOT : `the app's folder ${quotedLine(app)}`;
+  const fromRoot = app === "" || (namesApp && isPrintable(app));
+  const command = run(fromRoot ? app : "", [sub, ...(out !== null && isPrintable(out) ? ["--out", out] : [])]);
+  const from = fromRoot ? REPO_ROOT : `the app's folder ${quotedLine(app)}`;
   if (out === null || isPrintable(out)) return { text: command, from };
   return { text: `${command} --out <layer>`, from: `${from} (<layer> is the path from the app's folder to ${quotedLine(out)})` };
 }

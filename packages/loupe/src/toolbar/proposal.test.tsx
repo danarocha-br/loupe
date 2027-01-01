@@ -149,7 +149,7 @@ describe("the Proposal from the page", () => {
     act(() => loupe.set(instanceId(ROW, "ana"), "variant", "outline", "group"));
 
     const proposal = await collectProposal();
-    expect(proposal.howToApply).toContain("`npm exec --no -w apps/app -- loupe locate`");
+    expect(proposal.howToApply).toContain('`npm exec --no -w apps/app -- loupe locate "<file>"`');
     expect(proposal.howToApply).not.toContain("pnpm");
     // The Proposal's JSON admits no other field in its project.
     expect(proposal.project).not.toHaveProperty("packageManager");
@@ -167,7 +167,7 @@ describe("the Proposal from the page", () => {
     const text = await collectProposalText();
     expect(text).toContain("unknown commit");
     // Not knowing where Loupe is installed, the rules still send the agent to `loupe locate`.
-    expect(text).toContain("run `loupe locate` from the app folder Loupe is installed in");
+    expect(text).toContain('run `loupe locate "<file>"` from the app folder Loupe is installed in');
     expect(text).not.toContain("count the uses");
   });
 
