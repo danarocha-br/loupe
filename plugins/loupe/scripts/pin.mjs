@@ -4,7 +4,7 @@
 // `packages/loupe/src/names.ts`, `src/layer-place.ts` and `packages/loupe/package.json`.
 
 export const LOUPE_PACKAGE = "@danarocha/loupe";
-export const LOUPE_VERSION = "0.2.4";
+export const LOUPE_VERSION = "0.2.5";
 
 /** Where `loupe init` writes the Product layer and its ledger in a workspace, relative to the repo root. */
 export const PRODUCT_LAYER = "packages/loupe";
